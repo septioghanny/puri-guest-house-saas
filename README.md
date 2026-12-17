@@ -82,7 +82,7 @@ Seed otomatis membuat data yang **selalu menyesuaikan tanggal hari ini**:
 ```bash
 npm run dev
 ```
-Buka browser di **http://localhost:3000**
+Buka browser di **http://localhost:3001**
 
 ---
 
