@@ -61,7 +61,7 @@ function MobileBottomNavLinks() {
     href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
-    <div className="mx-auto grid max-w-lg grid-cols-8 gap-0.5">
+    <div className="mx-auto flex max-w-2xl gap-1 overflow-x-auto pb-0.5">
       {NAV_LINKS.map((item) => {
         const Icon = item.icon;
         const active = isActive(item.href);
@@ -69,7 +69,7 @@ function MobileBottomNavLinks() {
           <Link
             key={item.href}
             href={item.href}
-            className={`flex flex-col items-center justify-center rounded-xl py-1.5 text-[11px] font-bold transition ${
+            className={`flex min-w-[68px] shrink-0 flex-col items-center justify-center rounded-xl px-1.5 py-1.5 text-[10px] font-bold transition ${
               active
                 ? "bg-teal-50 text-teal-700"
                 : "text-slate-500 hover:text-slate-900"
