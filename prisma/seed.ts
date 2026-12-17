@@ -10,6 +10,13 @@ function toISO(date: Date): string {
 async function main() {
   console.log("🏨 Memulai seeding database Puri Guest House SaaS...");
 
+  // Bersihkan data modul integrasi SCM & CRM sebelum re-seed
+  await prisma.guestInteraction.deleteMany();
+  await prisma.guestFeedback.deleteMany();
+  await prisma.purchaseOrder.deleteMany();
+  await prisma.supplyItem.deleteMany();
+  await prisma.supplier.deleteMany();
+
   await prisma.payment.deleteMany();
   await prisma.reservation.deleteMany();
   await prisma.guest.deleteMany();
@@ -352,7 +359,268 @@ async function main() {
     },
   });
 
-  console.log("✅ Seeding selesai: 6 kamar, 7 tamu, dan 6 reservasi dinamis siap dipakai!");
+  // (7) Riwayat menginap selesai (CHECKED_OUT) untuk demo tier loyalitas CRM
+  // Tidak memengaruhi metrik hunian/piutang hari ini karena sudah selesai & LUNAS.
+  const pastStays = [
+    // Budi Santoso: 4 kunjungan lampau (+ booking hari ini) -> tamu loyal GOLD
+    { code: "PGH-HIST-001", room: "101", guest: "Budi Santoso", daysAgo: 35, nights: 2 },
+    { code: "PGH-HIST-002", room: "101", guest: "Budi Santoso", daysAgo: 28, nights: 2 },
+    { code: "PGH-HIST-003", room: "201", guest: "Budi Santoso", daysAgo: 21, nights: 3 },
+    { code: "PGH-HIST-004", room: "101", guest: "Budi Santoso", daysAgo: 12, nights: 2 },
+    // Siti Rahma: 2 kunjungan lampau (+ stay aktif) -> tier SILVER
+    { code: "PGH-HIST-005", room: "201", guest: "Siti Rahma", daysAgo: 25, nights: 2 },
+    { code: "PGH-HIST-006", room: "202", guest: "Siti Rahma", daysAgo: 14, nights: 2 },
+    // Andi Pratama: 1 kunjungan lampau (+ stay aktif) -> Repeat Order (REGULER)
+    { code: "PGH-HIST-007", room: "102", guest: "Andi Pratama", daysAgo: 18, nights: 2 },
+  ];
+
+  for (const stay of pastStays) {
+    const checkIn = subDays(today, stay.daysAgo);
+    const checkOut = addDays(checkIn, stay.nights);
+    const roomInfo = roomByNumber[stay.room];
+    const total = roomInfo.pricePerNight * stay.nights;
+
+    await prisma.reservation.create({
+      data: {
+        bookingCode: stay.code,
+        roomId: roomInfo.id,
+        guestId: guestByName[stay.guest],
+        checkInDate: toISO(checkIn),
+        checkOutDate: toISO(checkOut),
+        nights: stay.nights,
+        pricePerNight: roomInfo.pricePerNight,
+        totalAmount: total,
+        paidAmount: total,
+        remainingBalance: 0,
+        paymentStatus: "LUNAS",
+        stayStatus: "CHECKED_OUT",
+        bookingSource: "WhatsApp",
+        checkedInAt: checkIn,
+        checkedOutAt: checkOut,
+        notes: "Riwayat menginap selesai (data historis loyalitas CRM).",
+        payments: {
+          create: [
+            {
+              amount: total,
+              category: "PELUNASAN",
+              method: "Transfer Bank",
+              referenceNo: `HIST-${stay.code}`,
+              note: "Pelunasan riwayat menginap",
+              paidAt: checkIn,
+            },
+          ],
+        },
+      },
+    });
+  }
+
+  // ============================================================
+  // 4. SEED MODUL SCM — Supplier, Stok Barang, & Purchase Order
+  // ============================================================
+  const supplierAmenities = await prisma.supplier.create({
+    data: {
+      name: "CV. Amenity Nusantara",
+      category: "Amenities",
+      contactName: "Pak Joko Susilo",
+      phone: "081234500011",
+      email: "sales@amenitynusantara.co.id",
+      address: "Bandung, Jawa Barat",
+      notes: "Supplier tetap amenities sejak 2024, kirim tiap Selasa.",
+    },
+  });
+  const supplierTekstil = await prisma.supplier.create({
+    data: {
+      name: "PT. Tekstil Sentosa",
+      category: "Linen",
+      contactName: "Bu Mega",
+      phone: "081234500012",
+      email: "order@tekstilsentosa.co.id",
+      address: "Pekalongan, Jawa Tengah",
+      notes: "Handuk & bed sheet, minimal order 20 pcs.",
+    },
+  });
+  const supplierFB = await prisma.supplier.create({
+    data: {
+      name: "UD. Sumber Rejeki",
+      category: "F&B",
+      contactName: "Pak Dedi",
+      phone: "081234500013",
+      address: "Kota Malang",
+    },
+  });
+  const supplierKebersihan = await prisma.supplier.create({
+    data: {
+      name: "Toko Bersih Jaya",
+      category: "Kebersihan",
+      contactName: "Bu Rina",
+      phone: "081234500014",
+      address: "Kota Malang",
+    },
+  });
+
+  const itemSabun = await prisma.supplyItem.create({
+    data: {
+      name: "Sabun Batang 30gr",
+      sku: "AMN-SBN-001",
+      category: "Amenities",
+      unit: "pcs",
+      stockQty: 46,
+      minStock: 30,
+      unitCost: 2500,
+      supplierId: supplierAmenities.id,
+    },
+  });
+  const itemHanduk = await prisma.supplyItem.create({
+    data: {
+      name: "Handuk Putih Premium",
+      sku: "LIN-HDK-001",
+      category: "Linen",
+      unit: "pcs",
+      stockQty: 16,
+      minStock: 20,
+      unitCost: 45000,
+      supplierId: supplierTekstil.id,
+      notes: "Stok kritis — handuk rusak sering hilang dibawa tamu.",
+    },
+  });
+  await prisma.supplyItem.create({
+    data: {
+      name: "Kopi Sachet untuk Kamar",
+      sku: "FNB-KPI-001",
+      category: "F&B",
+      unit: "pack",
+      stockQty: 64,
+      minStock: 40,
+      unitCost: 1500,
+      supplierId: supplierFB.id,
+    },
+  });
+  await prisma.supplyItem.create({
+    data: {
+      name: "Pembersih Lantai 1L",
+      sku: "KBR-PLN-001",
+      category: "Kebersihan",
+      unit: "liter",
+      stockQty: 4,
+      minStock: 5,
+      unitCost: 18000,
+      supplierId: supplierKebersihan.id,
+    },
+  });
+  await prisma.supplyItem.create({
+    data: {
+      name: "Air Mineral 600ml",
+      sku: "FNB-AIR-001",
+      category: "F&B",
+      unit: "pcs",
+      stockQty: 80,
+      minStock: 48,
+      unitCost: 3000,
+      supplierId: supplierFB.id,
+    },
+  });
+
+  const poStamp = format(today, "yyyyMMdd");
+  await prisma.purchaseOrder.create({
+    data: {
+      code: `PGH-PO-${poStamp}-001`,
+      supplierId: supplierTekstil.id,
+      itemId: itemHanduk.id,
+      quantity: 20,
+      totalCost: 20 * 45000,
+      status: "DIPESAN",
+      notes: "Restock handuk — stok di bawah minimum.",
+    },
+  });
+  await prisma.purchaseOrder.create({
+    data: {
+      code: `PGH-PO-${poStamp}-002`,
+      supplierId: supplierAmenities.id,
+      itemId: itemSabun.id,
+      quantity: 50,
+      totalCost: 50 * 2500,
+      status: "DITERIMA",
+      receivedAt: subDays(today, 1),
+      notes: "Pengiriman rutin selasa.",
+    },
+  });
+
+  // ============================================================
+  // 5. SEED MODUL CRM — Feedback Tamu & Interaksi/Follow-Up
+  // ============================================================
+  const res003 = await prisma.reservation.findUnique({
+    where: { bookingCode: `PGH-${dateStamp}-003` },
+  });
+  const res004 = await prisma.reservation.findUnique({
+    where: { bookingCode: `PGH-${dateStamp}-004` },
+  });
+
+  if (res003) {
+    await prisma.guestFeedback.createMany({
+      data: [
+        {
+          reservationId: res003.id,
+          guestId: guestByName["Andi Pratama"],
+          rating: 5,
+          aspect: "Kebersihan",
+          comment: "Kamar sangat bersih dan wangi, pembersihannya tepat waktu.",
+        },
+        {
+          reservationId: res003.id,
+          guestId: guestByName["Andi Pratama"],
+          rating: 4,
+          aspect: "Nilai Harga",
+          comment: "Harga sesuai untuk tamu dinas, tagihan rapi via WA.",
+        },
+      ],
+    });
+  }
+  if (res004) {
+    await prisma.guestFeedback.create({
+      data: {
+        reservationId: res004.id,
+        guestId: guestByName["Dewi Lestari"],
+        rating: 5,
+        aspect: "Kenyamanan",
+        comment: "Anak-anak nyaman, kamar Family luas. Terima kasih!",
+      },
+    });
+  }
+
+  await prisma.guestInteraction.createMany({
+    data: [
+      {
+        guestId: guestByName["Budi Santoso"],
+        type: "FOLLOW_UP",
+        channel: "WhatsApp",
+        summary:
+          "Ingatkan pelunasan sisa tagihan sebelum tiba di resepsionis hari ini.",
+        status: "OPEN",
+        followUpAt: today,
+      },
+      {
+        guestId: guestByName["Nadia Kusuma"],
+        type: "PROMO",
+        channel: "WhatsApp",
+        summary:
+          "Tawarkan promo weekend Family Room untuk acara keluarga bulan depan.",
+        status: "OPEN",
+        followUpAt: new Date(plus3ISO),
+      },
+      {
+        guestId: guestByName["Siti Rahma"],
+        type: "APRESIASI",
+        channel: "WhatsApp",
+        summary: "Ucapan terima kasih atas pelunasan cepat via QRIS.",
+        status: "DONE",
+        resolvedAt: subDays(today, 1),
+      },
+    ],
+  });
+
+  console.log(
+    "✅ Seeding selesai: 6 kamar, 7 tamu, 6 reservasi, 4 supplier, 5 barang (2 stok kritis), 2 PO, 3 feedback, 3 interaksi — ERP + SCM + CRM siap dipakai!"
+  );
 }
 
 main()

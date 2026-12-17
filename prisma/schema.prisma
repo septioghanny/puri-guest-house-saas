@@ -24,15 +24,17 @@ model Room {
 }
 
 model Guest {
-  id           String        @id @default(cuid())
+  id           String             @id @default(cuid())
   fullName     String
-  phone        String        @unique
+  phone        String             @unique
   idNumber     String?
   email        String?
   notes        String?
-  createdAt    DateTime      @default(now())
-  updatedAt    DateTime      @updatedAt
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
   reservations Reservation[]
+  feedbacks    GuestFeedback[]
+  interactions GuestInteraction[]
 }
 
 model Reservation {
@@ -59,6 +61,7 @@ model Reservation {
   room                  Room      @relation(fields: [roomId], references: [id])
   guest                 Guest     @relation(fields: [guestId], references: [id])
   payments              Payment[]
+  feedbacks             GuestFeedback[]
 
   @@index([roomId, checkInDate, checkOutDate])
   @@index([checkInDate])
@@ -77,4 +80,96 @@ model Payment {
   paidAt        DateTime    @default(now())
   createdAt     DateTime    @default(now())
   reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+}
+
+// ============================================================
+// MODUL SCM (Supply Chain Management) — stok, supplier, & PO
+// Menyambungkan kebutuhan operasional (housekeeping & front desk)
+// dengan pengadaan barang dari supplier mitra.
+// ============================================================
+
+model Supplier {
+  id             String          @id @default(cuid())
+  name           String
+  category       String // Amenities | Linen | F&B | Kebersihan | Maintenance
+  contactName    String?
+  phone          String?
+  email          String?
+  address        String?
+  notes          String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  supplyItems    SupplyItem[]
+  purchaseOrders PurchaseOrder[]
+}
+
+model SupplyItem {
+  id             String          @id @default(cuid())
+  name           String
+  sku            String          @unique
+  category       String // Amenities | Linen | F&B | Kebersihan | Maintenance
+  unit           String // pcs | pack | box | liter | literan
+  stockQty       Int             @default(0)
+  minStock       Int             @default(10)
+  unitCost       Int             @default(0)
+  supplierId     String?
+  supplier       Supplier?       @relation(fields: [supplierId], references: [id])
+  notes          String?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+  purchaseOrders PurchaseOrder[]
+}
+
+model PurchaseOrder {
+  id         String     @id @default(cuid())
+  code       String     @unique
+  supplierId String
+  itemId     String
+  quantity   Int
+  totalCost  Int
+  status     String     @default("DIPESAN") // DIPESAN | DITERIMA | DIBATALKAN
+  orderedAt  DateTime   @default(now())
+  receivedAt DateTime?
+  notes      String?
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  supplier   Supplier   @relation(fields: [supplierId], references: [id])
+  item       SupplyItem @relation(fields: [itemId], references: [id])
+}
+
+// ============================================================
+// MODUL CRM (Customer Relationship Management) — feedback & interaksi
+// Mengelola kepuasan, keluhan, dan follow-up tamu (loyalty dari riwayat
+// reservasi dihitung pada lapisan aplikasi CRM).
+// ============================================================
+
+model GuestFeedback {
+  id            String      @id @default(cuid())
+  reservationId String
+  guestId       String
+  rating        Int // 1..5
+  aspect        String // Kebersihan | Pelayanan | Kenyamanan | Nilai Harga
+  comment       String?
+  createdAt     DateTime    @default(now())
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  guest         Guest       @relation(fields: [guestId], references: [id])
+
+  @@index([guestId])
+  @@index([reservationId])
+}
+
+model GuestInteraction {
+  id         String    @id @default(cuid())
+  guestId    String
+  type       String // FOLLOW_UP | KOMPLAIN | APRESIASI | PROMO
+  channel    String    @default("WhatsApp") // WhatsApp | Telepon | Email
+  summary    String
+  status     String    @default("OPEN") // OPEN | DONE
+  followUpAt DateTime?
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  guest      Guest     @relation(fields: [guestId], references: [id])
+
+  @@index([guestId])
 }

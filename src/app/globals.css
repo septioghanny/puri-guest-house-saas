@@ -1,8 +1,141 @@
 @import "tailwindcss";
 
+/*
+ * Palet warna bergaya Hostelworld (hostelworld.com)
+ * Diambil langsung dari design system resmi Hostelworld (token --wds-color-*):
+ *   Ink    : #121417 / #31363f / #636c7d / #a9afbb / #dddfe4 / #f1f2f4
+ *   Orange : #f25621 / #ca3b0c / #ff7d52 / #fbcfc0 / #fef0ec
+ *   Blue   : #2767e7 / #1243a5 / #061637 / #91b1f3 / #d1dffa / #f1f5fd
+ *   Green  : #26a159 / #1d7c45 / #30cf72 / #b5eecc / #eafaf1
+ *   Red    : #d11a3b / #96132b / #ef8094 / #f7bbc6 / #fce8ec
+ *   Sunset : #f6a90e / #c08207 / #996806 / #fce3b0 / #fef8eb
+ *   Pink   : #cc0074 / #8f0051 / #ff6bbf / #ffaddc / #ffe5f4
+ *
+ * Nilai keluarga warna Tailwind yang dipakai aplikasi dipetakan ke token
+ * Hostelworld di bawah, sehingga seluruh komponen otomatis mengadopsi tone
+ * Hostelworld tanpa mengubah struktur/kelas yang sudah ada.
+ */
+@theme {
+  /* slate -> Ink (Hostelworld) */
+  --color-slate-50: #f1f2f4;
+  --color-slate-100: #f1f2f4;
+  --color-slate-200: #dddfe4;
+  --color-slate-300: #a9afbb;
+  --color-slate-400: #a9afbb;
+  --color-slate-500: #636c7d;
+  --color-slate-600: #31363f;
+  --color-slate-700: #31363f;
+  --color-slate-800: #31363f;
+  --color-slate-900: #121417;
+  --color-slate-950: #121417;
+
+  /* teal -> Orange (primary brand Hostelworld) */
+  --color-teal-50: #fef0ec;
+  --color-teal-100: #fbcfc0;
+  --color-teal-200: #fbcfc0;
+  --color-teal-300: #ff7d52;
+  --color-teal-400: #ff7d52;
+  --color-teal-500: #f25621;
+  --color-teal-600: #ca3b0c;
+  --color-teal-700: #ca3b0c;
+  --color-teal-800: #431404;
+  --color-teal-900: #431404;
+
+  /* emerald -> Green */
+  --color-emerald-50: #eafaf1;
+  --color-emerald-100: #eafaf1;
+  --color-emerald-200: #b5eecc;
+  --color-emerald-300: #b5eecc;
+  --color-emerald-400: #30cf72;
+  --color-emerald-500: #30cf72;
+  --color-emerald-600: #26a159;
+  --color-emerald-700: #1d7c45;
+  --color-emerald-800: #1d7c45;
+  --color-emerald-900: #0a2917;
+  --color-emerald-950: #0a2917;
+
+  /* amber -> Sunset */
+  --color-amber-50: #fef8eb;
+  --color-amber-100: #fce3b0;
+  --color-amber-200: #fce3b0;
+  --color-amber-300: #fce3b0;
+  --color-amber-400: #f6a90e;
+  --color-amber-500: #f6a90e;
+  --color-amber-600: #c08207;
+  --color-amber-700: #996806;
+  --color-amber-800: #996806;
+  --color-amber-900: #996806;
+  --color-amber-950: #2c1e02;
+
+  /* red -> Red */
+  --color-red-50: #fce8ec;
+  --color-red-100: #fce8ec;
+  --color-red-200: #f7bbc6;
+  --color-red-300: #ef8094;
+  --color-red-400: #ef8094;
+  --color-red-500: #d11a3b;
+  --color-red-600: #d11a3b;
+  --color-red-700: #96132b;
+  --color-red-800: #96132b;
+  --color-red-900: #32060e;
+  --color-red-950: #32060e;
+
+  /* rose -> Pink */
+  --color-rose-50: #ffe5f4;
+  --color-rose-100: #ffe5f4;
+  --color-rose-200: #ffaddc;
+  --color-rose-300: #ffaddc;
+  --color-rose-400: #ff6bbf;
+  --color-rose-500: #cc0074;
+  --color-rose-600: #cc0074;
+  --color-rose-700: #8f0051;
+  --color-rose-800: #8f0051;
+  --color-rose-900: #290017;
+  --color-rose-950: #290017;
+
+  /* blue -> Blue */
+  --color-blue-50: #f1f5fd;
+  --color-blue-100: #d1dffa;
+  --color-blue-200: #d1dffa;
+  --color-blue-300: #91b1f3;
+  --color-blue-400: #91b1f3;
+  --color-blue-500: #2767e7;
+  --color-blue-600: #2767e7;
+  --color-blue-700: #1243a5;
+  --color-blue-800: #1243a5;
+  --color-blue-900: #061637;
+  --color-blue-950: #061637;
+
+  /* Token semantik untuk modul baru (SCM, CRM, Integrasi ERP) */
+  --color-brand: #f25621;
+  --color-brand-dark: #ca3b0c;
+  --color-brand-light: #ff7d52;
+  --color-brand-lighter: #fbcfc0;
+  --color-brand-lightest: #fef0ec;
+  --color-ink-darker: #121417;
+  --color-ink-dark: #31363f;
+  --color-ink: #636c7d;
+  --color-ink-soft: #a9afbb;
+  --color-ink-line: #dddfe4;
+  --color-ink-bg: #f1f2f4;
+  --color-hw-blue: #2767e7;
+  --color-hw-blue-dark: #1243a5;
+  --color-hw-blue-lightest: #f1f5fd;
+  --color-hw-green: #26a159;
+  --color-hw-green-dark: #1d7c45;
+  --color-hw-green-lightest: #eafaf1;
+  --color-hw-red: #d11a3b;
+  --color-hw-red-dark: #96132b;
+  --color-hw-red-lightest: #fce8ec;
+  --color-hw-sunset: #f6a90e;
+  --color-hw-sunset-dark: #996806;
+  --color-hw-sunset-lightest: #fef8eb;
+  --color-hw-teal: #00a396;
+}
+
 :root {
-  --background: #f8fafc;
-  --foreground: #0f172a;
+  --background: #f1f2f4;
+  --foreground: #121417;
 }
 
 @theme inline {

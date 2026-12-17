@@ -14,15 +14,15 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Puri Guest House — Sistem Reservasi, Pembayaran DP & Housekeeping",
+  title: "Puri Guest House — SaaS ERP + SCM + CRM Reservasi, Pembayaran DP & Housekeeping",
   description:
-    "Property Management System (Micro-ERP & CRM) untuk Puri Guest House: kalender anti-double booking, pencatatan DP & pelunasan, gerbang verifikasi check-in, tagihan WhatsApp 1-klik, dan housekeeping.",
+    "Produk SaaS berbasis website yang mengintegrasikan ERP, SCM, dan CRM untuk Puri Guest House: kalender anti-double booking, pencatatan DP & pelunasan, gerbang verifikasi check-in, tagihan WhatsApp 1-klik, housekeeping, manajemen stok & supplier (SCM), serta loyalty & feedback tamu (CRM).",
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#0f172a",
+  themeColor: "#121417",
 };
 
 export default function RootLayout({
