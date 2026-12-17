@@ -1,0 +1,80 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Room {
+  id                 String        @id @default(cuid())
+  number             String        @unique
+  name               String
+  type               String // Standard | Deluxe | Family
+  floor              Int           @default(1)
+  pricePerNight      Int
+  capacity           Int           @default(2)
+  housekeepingStatus String        @default("READY") // READY | DIRTY | CLEANING
+  lastCleanedAt      DateTime?
+  notes              String?
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  reservations       Reservation[]
+}
+
+model Guest {
+  id           String        @id @default(cuid())
+  fullName     String
+  phone        String        @unique
+  idNumber     String?
+  email        String?
+  notes        String?
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  reservations Reservation[]
+}
+
+model Reservation {
+  id                    String    @id @default(cuid())
+  bookingCode           String    @unique
+  roomId                String
+  guestId               String
+  checkInDate           String // Format YYYY-MM-DD (zona lokal properti)
+  checkOutDate          String // Format YYYY-MM-DD
+  nights                Int
+  pricePerNight         Int
+  totalAmount           Int
+  paidAmount            Int       @default(0)
+  remainingBalance      Int
+  paymentStatus         String    @default("BELUM_BAYAR") // BELUM_BAYAR | DP_MASUK | LUNAS
+  stayStatus            String    @default("BOOKED") // BOOKED | CHECKED_IN | CHECKED_OUT | CANCELLED
+  bookingSource         String    @default("WhatsApp") // WhatsApp | Walk-in | Telepon | OTA
+  notes                 String?
+  checkInOverrideReason String?
+  checkedInAt           DateTime?
+  checkedOutAt          DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  room                  Room      @relation(fields: [roomId], references: [id])
+  guest                 Guest     @relation(fields: [guestId], references: [id])
+  payments              Payment[]
+
+  @@index([roomId, checkInDate, checkOutDate])
+  @@index([checkInDate])
+  @@index([checkOutDate])
+}
+
+model Payment {
+  id            String      @id @default(cuid())
+  reservationId String
+  amount        Int
+  category      String // DP | PELUNASAN | DEPOSIT
+  method        String // Transfer Bank | QRIS | Tunai
+  referenceNo   String?
+  note          String?
+  proofUrl      String?
+  paidAt        DateTime    @default(now())
+  createdAt     DateTime    @default(now())
+  reservation   Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+}

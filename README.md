@@ -1,36 +1,110 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# 🏨 Puri Guest House SaaS — Property Management System (Micro-ERP & CRM)
 
-## Getting Started
+Sistem manajemen operasional **Puri Guest House** berbasis web (Bahasa Indonesia) yang dirancang untuk membantu resepsionis dan pemilik properti mengelola jadwal kamar, pencatatan pembayaran bertahap (DP & Pelunasan), gerbang verifikasi check-in, penagihan WhatsApp 1-klik, dan housekeeping secara rapi tanpa risiko double booking.
 
-First, run the development server:
+---
 
+## 🎯 Masalah Operasional yang Diselesaikan
+
+1. **Double Booking Kamar:**
+   Kalender visual horizontal (**Tape Chart 14 Hari**) dilengkapi validasi anti-double booking ketat baik di antarmuka maupun di API server (`newCheckIn < existingCheckOut && newCheckOut > existingCheckIn`). Sistem otomatis memblokir jadwal yang bentrok.
+2. **Tamu Check-In dengan Sisa Tagihan (Baru DP / Belum Bayar):**
+   Setiap kali resepsionis menekan **"Proses Check-In"**, sistem memeriksa `remainingBalance`. Jika masih ada sisa tagihan, muncul **Peringatan Merah (Check-In Payment Gate)** yang mengarahkan untuk mencatat pelunasan terlebih dahulu, atau mewajibkan pencatatan **Alasan Khusus Override** untuk audit pemilik.
+3. **Pencatatan DP & Pelunasan Tersebar di Chat:**
+   Buku kas per reservasi (`/reservations/[id]`) dan halaman rekonsiliasi terpusat (`/payments`) memudahkan pemilik mencocokkan transfer masuk (DP, Pelunasan, Deposit) + bukti transfer dengan mutasi m-Banking.
+4. **Penagihan Manual yang Lambat:**
+   Tombol **Kirim WA 1-Klik** otomatis menyusun pesan Bahasa Indonesia yang sopan dan lengkap berisi nama tamu, kamar, tanggal check-in/out, total tagihan, DP masuk, dan sisa tagihan (atau status **LUNAS**) tanpa perlu biaya WhatsApp API berbayar.
+5. **Kamar Kotor Terlewat Dibersihkan:**
+   Setiap proses **Check-Out** otomatis mengubah status kamar menjadi **`DIRTY` (Kotor)** di modul Housekeeping (`/housekeeping`), disertai peringatan lembut jika resepsionis mencoba check-in tamu ke kamar yang masih kotor.
+
+---
+
+## 🧩 Modul Utama Aplikasi
+
+| Modul | Rute | Fungsi Utama |
+| --- | --- | --- |
+| **1. Daily Front Desk Dashboard** | `/` | 4 KPI harian (Check-In Hari Ini, Check-Out Hari Ini, Kamar Tersedia, Total Sisa Piutang) + Agenda Hari Ini dengan tombol cepat **Proses Check-In**, **Proses Check-Out**, dan **Kirim WA**. |
+| **2. Visual Reservation Calendar** | `/calendar` | Matriks horizontal 14 hari (**Tape Chart**) berkode warna (Amber: Booked/DP, Hijau: Lunas, Biru: Checked-In, Abu-abu: Checked-Out) + form **Buat Reservasi Baru** dengan validasi anti-double booking ketat. |
+| **3. Billing, DP Ledger & Payment Gate** | `/reservations/[id]` & `/payments` | Ringkasan keuangan reservasi, tombol cepat **Bayar DP 50%** & **Lunasi Sisa**, upload bukti transfer, gerbang peringatan merah saat Check-In, serta halaman rekonsiliasi mutasi terpusat. |
+| **4. CRM Direktori Tamu & WA 1-Klik** | `/guests` | Pencarian profil tamu, jumlah menginap, total belanja, catatan preferensi, riwayat reservasi, dan tombol WhatsApp 1-klik. |
+| **5. Lightweight Housekeeping** | `/housekeeping` | Kartu status hunian (`Kosong`/`Terisi`) dan kebersihan (`READY`/`CLEANING`/`DIRTY`), trigger otomatis `DIRTY` saat Check-Out, dan update status 1-ketuk. |
+
+---
+
+## 🛠️ Stack Teknologi
+
+- **Framework:** Next.js (App Router) + TypeScript
+- **Styling:** Tailwind CSS (Mobile-first, sidebar desktop + bottom bar mobile)
+- **Database & ORM:** SQLite + Prisma ORM *(zero-friction setup lokal, mudah dipindah ke PostgreSQL)*
+- **Date Utilities:** `date-fns` (lokal Bahasa Indonesia `id`)
+- **Icons:** Lucide React
+
+---
+
+## 🚀 Cara Instalasi & Menjalankan di Komputer Lokal (Untuk Tim)
+
+Pastikan komputer Anda sudah terpasang **Node.js (v18+ / LTS)** dan **Git**.
+
+### 1. Clone Repositori
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+git clone https://github.com/septioghanny/puri-guest-house-saas.git
+cd puri-guest-house-saas
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### 2. Install Dependencies
+```bash
+npm install
+```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 3. Siapkan File Environment (`.env`)
+Salin `.env.example` menjadi `.env`:
+- **Windows (PowerShell):**
+  ```powershell
+  Copy-Item .env.example .env
+  ```
+- **macOS / Linux:**
+  ```bash
+  cp .env.example .env
+  ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+### 4. Migrasi Database & Isi Data Awal (Seed Dinamis)
+```bash
+npx prisma generate
+npx prisma migrate dev --name init
+npm run db:seed
+```
+Seed otomatis membuat data yang **selalu menyesuaikan tanggal hari ini**:
+- **6 Kamar:** Kamar 101 & 102 (`Standard` Rp250.000/mlm), Kamar 201 & 202 (`Deluxe` Rp350.000/mlm), Kamar 301 & 302 (`Family` Rp500.000/mlm).
+- **7 Profil Tamu Indonesia** lengkap dengan nomor WhatsApp & preferensi.
+- **6 Reservasi Contoh:** termasuk tamu check-in hari ini (Baru DP 50% & Lunas), tamu check-out hari ini, tamu sedang menginap, dan booking 2–3 hari mendatang.
 
-## Learn More
+### 5. Jalankan Aplikasi
+```bash
+npm run dev
+```
+Buka browser di **http://localhost:3000**
 
-To learn more about Next.js, take a look at the following resources:
+---
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## 🧪 Panduan Skenario Demo
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+1. **Tes Gerbang Peringatan Merah saat Check-In (Payment Gate):**
+   - Buka **Dashboard Harian (`/`)** → tab **Check-In Hari Ini**.
+   - Pada reservasi **Budi Santoso — Kamar 101** (status `BARU DP - Kurang Rp250.000`), klik **"Proses Check-In"**.
+   - Akan muncul **Modal Peringatan Merah** bertuliskan sisa tagihan Rp250.000.
+   - Coba klik **"Catat Pelunasan Sekarang"** → klik tombol cepat **"Lunasi Sisa"** → simpan pembayaran → sekarang status berubah jadi **LUNAS** dan Check-In bisa diproses mulus!
+   - *(Atau uji opsi kedua: klik **"Tetap Check-In (Catat Alasan Khusus)"**, isi alasan audit, dan lihat catatan audit tersimpan di halaman detail reservasi).*
 
-## Deploy on Vercel
+2. **Tes Anti-Double Booking di Kalender:**
+   - Buka **Kalender Kamar (`/calendar`)**, klik **"Buat Reservasi Baru"**.
+   - Pilih **Kamar 101** pada rentang tanggal yang bertabrakan dengan jadwal **Budi Santoso** (hari ini s/d lusa).
+   - Sistem langsung memunculkan kotak peringatan merah **JADWAL KAMAR BENTROK** dan mencegah penyimpanan ganda (divalidasi juga di sisi server dengan HTTP `409 Conflict`).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+3. **Tes Check-Out Otomatis → Housekeeping `DIRTY`:**
+   - Di **Dashboard Harian (`/`)** → tab **Check-Out Hari Ini**, klik **"Proses Check-Out"** pada tamu **Andi Pratama (Kamar 102)**.
+   - Buka halaman **Housekeeping (`/housekeeping`)** → **Kamar 102** otomatis berubah menjadi **KOTOR (DIRTY)**.
+   - Klik **"Mulai Bersihkan"** lalu **"Tandai Siap Pakai / Ready"** untuk menyiapkannya kembali.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+4. **Tes Kirim Tagihan WhatsApp 1-Klik:**
+   - Klik tombol **"Kirim WA"** di Dashboard, Detail Reservasi, Pembayaran, atau Direktori Tamu.
+   - Browser akan membuka tab `wa.me` berisi pesan rincian reservasi, DP masuk, dan sisa tagihan dalam Bahasa Indonesia yang rapi dan siap kirim.
