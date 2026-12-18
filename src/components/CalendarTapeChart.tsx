@@ -82,6 +82,7 @@ export function CalendarTapeChart() {
   const [todayISO, setTodayISO] = useState("");
   const [startDateISO, setStartDateISO] = useState("");
   const [rooms, setRooms] = useState<CalendarRoom[]>([]);
+  const [roomTypeFilter, setRoomTypeFilter] = useState<string>("ALL");
   const [guests, setGuests] = useState<ModalGuestOption[]>([]);
   const [reservations, setReservations] = useState<CalendarReservation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -109,6 +110,19 @@ export function CalendarTapeChart() {
   );
 
   const windowEndISO = startDateISO ? addDaysISO(startDateISO, TOTAL_DAYS) : "";
+
+  const roomTypes = useMemo(
+    () => Array.from(new Set(rooms.map((r) => r.type))),
+    [rooms]
+  );
+
+  const visibleRooms = useMemo(
+    () =>
+      roomTypeFilter === "ALL"
+        ? rooms
+        : rooms.filter((r) => r.type === roomTypeFilter),
+    [rooms, roomTypeFilter]
+  );
 
   const fetchAll = useCallback(async () => {
     try {
@@ -259,25 +273,56 @@ export function CalendarTapeChart() {
         </div>
       </div>
 
-      {/* Legend */}
-      <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-700 shadow-xs">
-        <span className="text-slate-500">Keterangan Warna:</span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3.5 w-3.5 rounded bg-amber-400" />
-          Booked / Baru DP (Belum Lunas)
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3.5 w-3.5 rounded bg-emerald-600" />
-          Confirmed / Lunas
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3.5 w-3.5 rounded bg-blue-600" />
-          Checked-In (Menginap)
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3.5 w-3.5 rounded bg-slate-400" />
-          Checked-Out (Selesai)
-        </span>
+      {/* Legend & Room Type Filter */}
+      <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-700 shadow-xs lg:flex-row lg:items-center">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="text-slate-500">Keterangan Warna:</span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-3.5 w-3.5 rounded bg-amber-400" />
+            Booked / Baru DP (Belum Lunas)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-3.5 w-3.5 rounded bg-emerald-600" />
+            Confirmed / Lunas
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-3.5 w-3.5 rounded bg-blue-600" />
+            Checked-In (Menginap)
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-3.5 w-3.5 rounded bg-slate-400" />
+            Checked-Out (Selesai)
+          </span>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-slate-400">Filter Tipe:</span>
+          <button
+            type="button"
+            onClick={() => setRoomTypeFilter("ALL")}
+            className={`rounded-lg px-2.5 py-1 text-xs font-extrabold transition ${
+              roomTypeFilter === "ALL"
+                ? "bg-slate-900 text-white"
+                : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+            }`}
+          >
+            Semua ({rooms.length})
+          </button>
+          {roomTypes.map((type) => (
+            <button
+              key={type}
+              type="button"
+              onClick={() => setRoomTypeFilter(type)}
+              className={`rounded-lg px-2.5 py-1 text-xs font-extrabold transition ${
+                roomTypeFilter === type
+                  ? "bg-teal-600 text-white"
+                  : "bg-slate-100 text-slate-700 hover:bg-slate-200"
+              }`}
+            >
+              {type}
+            </button>
+          ))}
+        </div>
       </div>
 
       {banner && (
@@ -337,7 +382,7 @@ export function CalendarTapeChart() {
 
             {/* Room Rows */}
             <div className="divide-y divide-slate-200">
-              {rooms.map((room) => {
+              {visibleRooms.map((room) => {
                 const roomBookings = reservations.filter(
                   (r) =>
                     r.roomId === room.id &&
