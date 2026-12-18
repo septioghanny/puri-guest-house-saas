@@ -32,14 +32,15 @@ export interface WhatsAppBillingParams {
   remainingBalance: number;
 }
 
-export function buildWhatsAppBillingUrl(params: WhatsAppBillingParams): string {
+export function buildWhatsAppBillingMessage(
+  params: WhatsAppBillingParams
+): string {
   const propertyName =
     process.env.NEXT_PUBLIC_PROPERTY_NAME || "Puri Guest House";
   const bankAccount =
     process.env.NEXT_PUBLIC_BANK_ACCOUNT ||
     "BCA 1234567890 a.n. Puri Guest House";
 
-  const phone = normalizeIndonesianPhone(params.phone);
   const isPaidOff = params.remainingBalance <= 0;
 
   const statusLine = isPaidOff
@@ -56,7 +57,7 @@ export function buildWhatsAppBillingUrl(params: WhatsAppBillingParams): string {
     ? "Terima kasih, pembayaran Anda sudah LUNAS. Kami tunggu kedatangan Anda di resepsionis."
     : `Mohon kesediaannya untuk menyelesaikan pelunasan sebelum/saat check-in melalui transfer ke *${bankAccount}* atau langsung di resepsionis, lalu kirimkan bukti transfernya di chat ini ya. Terima kasih 🙏`;
 
-  const message = [
+  return [
     `*${propertyName} — Konfirmasi & Rincian Reservasi*`,
     `Halo Kak *${params.guestName}*, berikut detail reservasi Anda:`,
     "",
@@ -71,7 +72,11 @@ export function buildWhatsAppBillingUrl(params: WhatsAppBillingParams): string {
     "",
     footerLine,
   ].join("\n");
+}
 
+export function buildWhatsAppBillingUrl(params: WhatsAppBillingParams): string {
+  const phone = normalizeIndonesianPhone(params.phone);
+  const message = buildWhatsAppBillingMessage(params);
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }
 

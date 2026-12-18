@@ -18,13 +18,18 @@ import {
   X,
   BedDouble,
   User,
+  Copy,
+  Printer,
 } from "lucide-react";
 import {
   formatDateShortID,
   formatDateTimeID,
   formatRupiah,
 } from "@/lib/format";
-import { buildWhatsAppBillingUrl } from "@/lib/whatsapp";
+import {
+  buildWhatsAppBillingMessage,
+  buildWhatsAppBillingUrl,
+} from "@/lib/whatsapp";
 import {
   PaymentStatusBadge,
   StayStatusBadge,
@@ -97,6 +102,7 @@ export function ReservationDetailView({ reservationId }: { reservationId: string
   const [showCheckInModal, setShowCheckInModal] = useState(false);
   const [actionBusy, setActionBusy] = useState<string | null>(null);
   const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [copiedWa, setCopiedWa] = useState(false);
   const paymentSectionRef = useRef<HTMLDivElement | null>(null);
 
   const reloadDetail = useCallback(async () => {
@@ -284,7 +290,7 @@ export function ReservationDetailView({ reservationId }: { reservationId: string
     );
   }
 
-  const waUrl = buildWhatsAppBillingUrl({
+  const waParams = {
     guestName: resv.guest.fullName,
     phone: resv.guest.phone,
     bookingCode: resv.bookingCode,
@@ -296,7 +302,19 @@ export function ReservationDetailView({ reservationId }: { reservationId: string
     totalAmount: resv.totalAmount,
     paidAmount: resv.paidAmount,
     remainingBalance: resv.remainingBalance,
-  });
+  };
+
+  const waUrl = buildWhatsAppBillingUrl(waParams);
+
+  const handleCopyWaText = async () => {
+    try {
+      await navigator.clipboard.writeText(buildWhatsAppBillingMessage(waParams));
+      setCopiedWa(true);
+      setTimeout(() => setCopiedWa(false), 2500);
+    } catch {
+      showToast("Gagal menyalin teks ke clipboard.");
+    }
+  };
 
   const dp50Amount = Math.round(resv.totalAmount * 0.5);
 
@@ -329,7 +347,7 @@ export function ReservationDetailView({ reservationId }: { reservationId: string
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
           {resv.stayStatus === "BOOKED" && (
             <button
               type="button"
@@ -370,6 +388,24 @@ export function ReservationDetailView({ reservationId }: { reservationId: string
             <MessageCircle className="h-4 w-4" />
             Kirim Tagihan WA
           </a>
+
+          <button
+            type="button"
+            onClick={handleCopyWaText}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          >
+            <Copy className="h-4 w-4" />
+            {copiedWa ? "Tersalin!" : "Salin Teks WA"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+          >
+            <Printer className="h-4 w-4" />
+            Cetak Nota
+          </button>
 
           {resv.stayStatus === "BOOKED" && (
             <button
@@ -471,7 +507,7 @@ export function ReservationDetailView({ reservationId }: { reservationId: string
         <div
           id="catat-pembayaran"
           ref={paymentSectionRef}
-          className="rounded-2xl border-2 border-slate-900 bg-white p-5 shadow-sm lg:col-span-5"
+          className="rounded-2xl border-2 border-slate-900 bg-white p-5 shadow-sm print:hidden lg:col-span-5"
         >
           <div className="flex items-center gap-2 border-b border-slate-200 pb-3">
             <Wallet className="h-5 w-5 text-teal-600" />
