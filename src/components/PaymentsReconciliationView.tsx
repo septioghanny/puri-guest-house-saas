@@ -9,6 +9,7 @@ import {
   MessageCircle,
   ArrowRight,
   Filter,
+  Download,
 } from "lucide-react";
 import { formatDateShortID, formatRupiah } from "@/lib/format";
 import { buildWhatsAppBillingUrl } from "@/lib/whatsapp";
@@ -117,6 +118,66 @@ export function PaymentsReconciliationView() {
   };
   const rows = data?.reservations || [];
 
+  const handleExportCsv = () => {
+    if (rows.length === 0) return;
+    const headers = [
+      "Kode Booking",
+      "Nama Tamu",
+      "No. WhatsApp",
+      "Kamar",
+      "Tipe Kamar",
+      "Check-In",
+      "Check-Out",
+      "Malam",
+      "Status Menginap",
+      "Status Bayar",
+      "Total Tagihan",
+      "Sudah Masuk",
+      "Sisa Tagihan",
+    ];
+
+    const escapeCsv = (val: string | number) => {
+      const str = String(val);
+      return `"${str.replace(/"/g, '""')}"`;
+    };
+
+    const csvLines = [
+      headers.map(escapeCsv).join(","),
+      ...rows.map((r) =>
+        [
+          r.bookingCode,
+          r.guest.fullName,
+          r.guest.phone,
+          r.room.name,
+          r.room.type,
+          r.checkInDate,
+          r.checkOutDate,
+          r.nights,
+          r.stayStatus,
+          r.paymentStatus,
+          r.totalAmount,
+          r.paidAmount,
+          r.remainingBalance,
+        ]
+          .map(escapeCsv)
+          .join(",")
+      ),
+    ];
+
+    const blob = new Blob(["\uFEFF" + csvLines.join("\r\n")], {
+      type: "text/csv;charset=utf-8;",
+    });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    const stamp = new Date().toISOString().slice(0, 10);
+    link.href = url;
+    link.download = `rekonsiliasi-puri-guest-house-${stamp}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
   return (
     <div className="space-y-6">
       {/* Header */}
@@ -134,15 +195,26 @@ export function PaymentsReconciliationView() {
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={reload}
-          disabled={refreshing}
-          className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50"
-        >
-          <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
-          Muat Ulang
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={rows.length === 0}
+            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-extrabold text-white shadow-xs transition hover:bg-teal-500 disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-500"
+          >
+            <Download className="h-4 w-4" />
+            Export CSV
+          </button>
+          <button
+            type="button"
+            onClick={reload}
+            disabled={refreshing}
+            className="inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-700 hover:bg-slate-50"
+          >
+            <RefreshCw className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`} />
+            Muat Ulang
+          </button>
+        </div>
       </div>
 
       {/* Summary Bar */}
