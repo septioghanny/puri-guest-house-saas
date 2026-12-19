@@ -1,11 +1,12 @@
 import { NextRequest, NextResponse, connection } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 
 export async function GET(request: NextRequest) {
   await connection();
   const q = request.nextUrl.searchParams.get("q")?.trim().toLowerCase() || "";
 
   try {
+    const prisma = await getPrisma();
     const guests = await prisma.guest.findMany({
       include: {
         reservations: {
@@ -69,6 +70,7 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const prisma = await getPrisma();
     const body = (await request.json()) as {
       fullName: string;
       phone: string;

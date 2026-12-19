@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { PrismaClient } from "../src/generated/prisma";
 import { addDays, format, subDays } from "date-fns";
 
 const prisma = new PrismaClient();

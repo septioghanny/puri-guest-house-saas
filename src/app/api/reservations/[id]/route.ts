@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse, connection } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { formatDateTimeID, formatRupiah } from "@/lib/format";
 
 export async function GET(
@@ -8,6 +8,7 @@ export async function GET(
 ) {
   await connection();
   try {
+    const prisma = await getPrisma();
     const { id } = await context.params;
     const reservation = await prisma.reservation.findFirst({
       where: {
@@ -56,6 +57,7 @@ export async function PATCH(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const prisma = await getPrisma();
     const { id } = await context.params;
     const body = (await request.json()) as PatchReservationBody;
 

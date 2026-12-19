@@ -1,34 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { writeFile, mkdir } from "fs/promises";
-import path from "path";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { recalculateReservationPayments } from "@/lib/reservations";
 
 const VALID_CATEGORIES = new Set(["DP", "PELUNASAN", "DEPOSIT"]);
 const VALID_METHODS = new Set(["Transfer Bank", "QRIS", "Tunai"]);
 
-async function persistDataUrlToPublicUploads(
-  dataUrl: string,
-  reservationId: string
-): Promise<string | null> {
+// Batas ukuran base64 data URL bukti transfer (~1.5 MB) agar aman & ringan di Cloudflare D1
+const MAX_PROOF_DATA_URL_LENGTH = 2_100_000;
+
+function validateProofDataUrl(dataUrl: string): string {
   const match = dataUrl.match(/^data:image\/(png|jpeg|jpg|webp);base64,(.+)$/i);
-  if (!match) return null;
-
-  const ext = match[1].toLowerCase() === "jpeg" ? "jpg" : match[1].toLowerCase();
-  const base64Data = match[2];
-  const buffer = Buffer.from(base64Data, "base64");
-
-  // Batasi ukuran bukti transfer maks 4MB untuk keamanan demo lokal
-  if (buffer.length > 4 * 1024 * 1024) {
-    throw new Error("Ukuran gambar bukti transfer maksimal 4MB.");
+  if (!match) {
+    throw new Error("Format bukti transfer harus berupa gambar PNG, JPG, atau WebP.");
   }
-
-  const uploadsDir = path.join(process.cwd(), "public", "uploads");
-  await mkdir(uploadsDir, { recursive: true });
-  const filename = `bukti-${reservationId.slice(-6)}-${Date.now()}.${ext}`;
-  await writeFile(path.join(uploadsDir, filename), buffer);
-
-  return `/uploads/${filename}`;
+  if (dataUrl.length > MAX_PROOF_DATA_URL_LENGTH) {
+    throw new Error(
+      "Ukuran gambar bukti transfer terlalu besar (maksimal ~1,5 MB agar optimal di database cloud)."
+    );
+  }
+  return dataUrl;
 }
 
 export async function POST(
@@ -36,6 +26,7 @@ export async function POST(
   context: { params: Promise<{ id: string }> }
 ) {
   try {
+    const prisma = await getPrisma();
     const { id } = await context.params;
     const body = (await request.json()) as {
       amount: number;
@@ -74,12 +65,11 @@ export async function POST(
       );
     }
 
+    // Cloudflare Workers memiliki filesystem read-only: simpan bukti transfer langsung
+    // sebagai data URL (base64) tervalidasi di kolom database D1/SQLite.
     let proofUrl: string | null = null;
-    if (body.proofDataUrl && body.proofDataUrl.startsWith("data:image/")) {
-      proofUrl = await persistDataUrlToPublicUploads(
-        body.proofDataUrl,
-        reservation.id
-      );
+    if (body.proofDataUrl && body.proofDataUrl.trim().length > 0) {
+      proofUrl = validateProofDataUrl(body.proofDataUrl.trim());
     }
 
     const updatedReservation = await prisma.$transaction(async (tx) => {

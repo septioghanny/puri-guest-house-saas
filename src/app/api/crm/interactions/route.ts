@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse, connection } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 
 const INTERACTION_TYPES = ["FOLLOW_UP", "KOMPLAIN", "APRESIASI", "PROMO"];
 const CHANNELS = ["WhatsApp", "Telepon", "Email"];
@@ -7,6 +7,7 @@ const CHANNELS = ["WhatsApp", "Telepon", "Email"];
 export async function GET() {
   await connection();
   try {
+    const prisma = await getPrisma();
     const [interactions, guests] = await Promise.all([
       prisma.guestInteraction.findMany({
         include: { guest: { select: { id: true, fullName: true, phone: true } } },
@@ -30,6 +31,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    const prisma = await getPrisma();
     const body = (await request.json()) as {
       guestId?: string;
       type?: string;

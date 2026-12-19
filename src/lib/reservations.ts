@@ -1,4 +1,4 @@
-import { Prisma } from "@prisma/client";
+import type { Prisma } from "@/generated/prisma";
 import { format } from "date-fns";
 
 export function computePaymentStatus(

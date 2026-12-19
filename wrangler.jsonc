@@ -1,0 +1,34 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "puri-guest-house-saas",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "puri-guest-house-saas"
+    }
+  ],
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "puri-guest-house-db",
+      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+    }
+  ],
+  "vars": {
+    "NEXT_PUBLIC_PROPERTY_NAME": "Puri Guest House",
+    "NEXT_PUBLIC_LOCATION_AREA": "Sukorejo, Gunungpati, Kota Semarang",
+    "NEXT_PUBLIC_ADMIN_WHATSAPP": "0878-4684-8372",
+    "NEXT_PUBLIC_INSTAGRAM": "@puri.guesthouse.id",
+    "NEXT_PUBLIC_BANK_ACCOUNT": "BCA 1234567890 a.n. Puri Guest House Semarang"
+  }
+}

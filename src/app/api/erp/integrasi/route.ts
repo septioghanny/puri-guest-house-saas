@@ -1,5 +1,5 @@
 import { NextResponse, connection } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { getTodayISO } from "@/lib/format";
 import { startOfMonth } from "date-fns";
 
@@ -9,6 +9,7 @@ import { startOfMonth } from "date-fns";
 export async function GET() {
   await connection();
   try {
+    const prisma = await getPrisma();
     const todayISO = getTodayISO();
     const monthStart = startOfMonth(new Date());
 

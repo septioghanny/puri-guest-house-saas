@@ -1,10 +1,11 @@
 import { NextResponse, connection } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { getTodayISO } from "@/lib/format";
 
 export async function GET() {
   await connection();
   try {
+    const prisma = await getPrisma();
     const todayISO = getTodayISO();
 
     const [rooms, allActiveReservations, checkInsToday, checkOutsToday] =

@@ -4,9 +4,16 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
+    "build:cf": "prisma generate && opennextjs-cloudflare build",
+    "preview:cf": "prisma generate && opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "deploy:cf": "prisma generate && opennextjs-cloudflare build && opennextjs-cloudflare deploy",
+    "d1:migrate:local": "wrangler d1 execute puri-guest-house-db --local --file=./d1/schema.sql",
+    "d1:seed:local": "wrangler d1 execute puri-guest-house-db --local --file=./d1/seed.sql",
+    "d1:migrate:remote": "wrangler d1 execute puri-guest-house-db --remote --file=./d1/schema.sql",
+    "d1:seed:remote": "wrangler d1 execute puri-guest-house-db --remote --file=./d1/seed.sql",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev --name init",
     "db:seed": "tsx prisma/seed.ts",
@@ -16,6 +23,8 @@
     "seed": "tsx prisma/seed.ts"
   },
   "dependencies": {
+    "@opennextjs/cloudflare": "^1.21.2",
+    "@prisma/adapter-d1": "^6.19.3",
     "@prisma/client": "^6.19.3",
     "date-fns": "^4.4.0",
     "lucide-react": "^1.94.0",
@@ -33,6 +42,7 @@
     "prisma": "^6.19.3",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
-    "typescript": "^5"
+    "typescript": "^5",
+    "wrangler": "^4.176.0"
   }
 }

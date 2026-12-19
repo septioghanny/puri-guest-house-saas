@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse, connection } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 
 const ASPECTS = ["Kebersihan", "Pelayanan", "Kenyamanan", "Nilai Harga"];
 
@@ -8,6 +8,7 @@ const ASPECTS = ["Kebersihan", "Pelayanan", "Kenyamanan", "Nilai Harga"];
 export async function GET() {
   await connection();
   try {
+    const prisma = await getPrisma();
     const [feedbacks, guests, reservations] = await Promise.all([
       prisma.guestFeedback.findMany({
         include: {
@@ -122,6 +123,7 @@ export async function GET() {
 
 export async function POST(request: NextRequest) {
   try {
+    const prisma = await getPrisma();
     const body = (await request.json()) as {
       reservationId?: string;
       rating?: number;

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse, connection } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { getPrisma } from "@/lib/prisma";
 import { calculateNights, formatDateShortID } from "@/lib/format";
 import {
   computePaymentStatus,
@@ -16,6 +16,7 @@ export async function GET(request: NextRequest) {
   const search = request.nextUrl.searchParams.get("search")?.trim();
 
   try {
+    const prisma = await getPrisma();
     const reservations = await prisma.reservation.findMany({
       where: {
         ...(paymentStatus && paymentStatus !== "ALL"
@@ -89,6 +90,7 @@ interface CreateReservationBody {
 
 export async function POST(request: NextRequest) {
   try {
+    const prisma = await getPrisma();
     const body = (await request.json()) as CreateReservationBody;
 
     if (!body.roomId || !body.checkInDate || !body.checkOutDate) {
