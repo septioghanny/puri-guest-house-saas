@@ -93,7 +93,7 @@ export async function POST(request: NextRequest) {
 
     if (!body.roomId || !body.checkInDate || !body.checkOutDate) {
       return NextResponse.json(
-        { error: "Kamar, tanggal Check-In, dan tanggal Check-Out wajib diisi." },
+        { error: "Cabang Guest House, tanggal Check-In, dan tanggal Check-Out wajib diisi." },
         { status: 400 }
       );
     }
@@ -109,7 +109,7 @@ export async function POST(request: NextRequest) {
     const room = await prisma.room.findUnique({ where: { id: body.roomId } });
     if (!room) {
       return NextResponse.json(
-        { error: "Kamar yang dipilih tidak ditemukan." },
+        { error: "Unit / Cabang Guest House yang dipilih tidak ditemukan." },
         { status: 404 }
       );
     }
@@ -138,13 +138,13 @@ export async function POST(request: NextRequest) {
 
       if (conflict) {
         throw new Error(
-          `DOUBLE_BOOKING::Jadwal bentrok! ${room.name} sudah dipesan oleh ${
+          `DOUBLE_BOOKING::Jadwal bentrok! ${room.name} sudah dipesan penuh (Full House) oleh ${
             conflict.guest.fullName
           } (${conflict.bookingCode}) untuk tanggal ${formatDateShortID(
             conflict.checkInDate
           )} s/d ${formatDateShortID(
             conflict.checkOutDate
-          )}. Silakan pilih kamar atau tanggal lain.`
+          )}. Silakan pilih cabang lain atau geser tanggal.`
         );
       }
 

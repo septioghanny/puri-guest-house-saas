@@ -150,9 +150,9 @@ export function CheckInModal({
               <div className="flex items-start gap-2.5 rounded-xl border border-amber-300 bg-amber-50 p-3 text-xs font-bold text-amber-900">
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
                 <span>
-                  Perhatian Housekeeping: <strong>{reservation.room.name}</strong> masih
-                  berstatus <strong>KOTOR (DIRTY)</strong>. Pastikan kamar sudah siap
-                  sebelum menyerahkan kunci.
+                  Perhatian Kebersihan Unit: <strong>{reservation.room.name}</strong> masih
+                  berstatus <strong>KOTOR (DIRTY)</strong>. Pastikan seluruh rumah sudah
+                  siap sebelum menyerahkan kunci.
                 </span>
               </div>
             )}
@@ -247,7 +247,7 @@ export function CheckInModal({
               <CheckCircle2 className="h-6 w-6" />
             )}
             <h2 className="text-lg font-black">
-              {isRoomDirty ? "Peringatan Kebersihan Kamar" : "Konfirmasi Check-In"}
+              {isRoomDirty ? "Peringatan Kebersihan Unit" : "Konfirmasi Check-In"}
             </h2>
           </div>
           <button
@@ -275,10 +275,10 @@ export function CheckInModal({
 
           {isRoomDirty && (
             <div className="rounded-2xl border-2 border-amber-300 bg-amber-50 p-4 text-xs font-bold leading-relaxed text-amber-950">
-              ⚠️ <strong>Soft Warning Housekeeping:</strong> {reservation.room.name} saat
-              ini masih berstatus <strong>KOTOR (DIRTY)</strong>. Mohon konfirmasi ke staf
-              housekeeping sebelum menyerahkan kunci, atau lanjutkan Check-In jika kamar
-              sebenarnya sudah dibersihkan.
+              ⚠️ <strong>Soft Warning Kebersihan:</strong> {reservation.room.name} saat
+              ini masih berstatus <strong>KOTOR (DIRTY)</strong>. Mohon konfirmasi ke tim
+              kebersihan sebelum serah kunci rumah, atau lanjutkan Check-In jika unit
+              sebenarnya sudah selesai dibersihkan.
             </div>
           )}
 

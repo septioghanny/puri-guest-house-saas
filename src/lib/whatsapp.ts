@@ -22,8 +22,9 @@ export interface WhatsAppBillingParams {
   guestName: string;
   phone: string;
   bookingCode: string;
-  roomName: string;
+  roomName: string; // e.g., "Puri Guest House 1" | "Puri Guest House 2"
   roomType?: string;
+  address?: string;
   checkInDate: string;
   checkOutDate: string;
   nights: number;
@@ -37,9 +38,13 @@ export function buildWhatsAppBillingMessage(
 ): string {
   const propertyName =
     process.env.NEXT_PUBLIC_PROPERTY_NAME || "Puri Guest House";
+  const adminWa =
+    process.env.NEXT_PUBLIC_ADMIN_WHATSAPP || "0878-4684-8372";
+  const instagram =
+    process.env.NEXT_PUBLIC_INSTAGRAM || "@puri.guesthouse.id";
   const bankAccount =
     process.env.NEXT_PUBLIC_BANK_ACCOUNT ||
-    "BCA 1234567890 a.n. Puri Guest House";
+    "BCA 1234567890 a.n. Puri Guest House Semarang";
 
   const isPaidOff = params.remainingBalance <= 0;
 
@@ -54,15 +59,16 @@ export function buildWhatsAppBillingMessage(
         )}*`;
 
   const footerLine = isPaidOff
-    ? "Terima kasih, pembayaran Anda sudah LUNAS. Kami tunggu kedatangan Anda di resepsionis."
-    : `Mohon kesediaannya untuk menyelesaikan pelunasan sebelum/saat check-in melalui transfer ke *${bankAccount}* atau langsung di resepsionis, lalu kirimkan bukti transfernya di chat ini ya. Terima kasih 🙏`;
+    ? "Terima kasih, pembayaran sewa 1 rumah penuh Anda sudah LUNAS. Kami tunggu kedatangan Anda di lokasi!"
+    : `Mohon kesediaannya untuk menyelesaikan DP/pelunasan sebelum atau saat check-in melalui transfer ke *${bankAccount}*, lalu kirimkan bukti transfernya di chat ini ya. Terima kasih 🙏`;
 
-  return [
-    `*${propertyName} — Konfirmasi & Rincian Reservasi*`,
+  const lines = [
+    `*${propertyName} Semarang — Konfirmasi & Tagihan Sewa Full House*`,
     `Halo Kak *${params.guestName}*, berikut detail reservasi Anda:`,
     "",
     `• Kode Booking: *${params.bookingCode}*`,
-    `• Kamar: *${params.roomName}${params.roomType ? ` (${params.roomType})` : ""}*`,
+    `• Unit / Cabang: *${params.roomName}* (Sewa 1 Rumah Penuh)`,
+    ...(params.address ? [`• Alamat: ${params.address}`] : []),
     `• Check-In: ${formatDateShortID(params.checkInDate)} (mulai 14.00 WIB)`,
     `• Check-Out: ${formatDateShortID(params.checkOutDate)} (maks. 12.00 WIB)`,
     `• Durasi: ${params.nights} malam`,
@@ -71,7 +77,13 @@ export function buildWhatsAppBillingMessage(
     statusLine,
     "",
     footerLine,
-  ].join("\n");
+    "",
+    `— Admin ${propertyName} Semarang`,
+    `📍 Sukorejo, Gunungpati, Kota Semarang`,
+    `📞 WA Admin: ${adminWa} | IG: ${instagram}`,
+  ];
+
+  return lines.join("\n");
 }
 
 export function buildWhatsAppBillingUrl(params: WhatsAppBillingParams): string {
@@ -83,7 +95,14 @@ export function buildWhatsAppBillingUrl(params: WhatsAppBillingParams): string {
 export function buildSimpleWhatsAppUrl(phone: string, guestName: string): string {
   const propertyName =
     process.env.NEXT_PUBLIC_PROPERTY_NAME || "Puri Guest House";
+  const adminWa =
+    process.env.NEXT_PUBLIC_ADMIN_WHATSAPP || "0878-4684-8372";
   const normalized = normalizeIndonesianPhone(phone);
-  const text = `Halo Kak ${guestName}, salam hangat dari ${propertyName}. Ada yang bisa kami bantu terkait reservasi kamar Anda?`;
+  const text = [
+    `Halo Kak ${guestName}, salam hangat dari ${propertyName} Semarang (Sukorejo, Gunungpati).`,
+    "Ada yang bisa kami bantu terkait jadwal sewa 1 rumah penuh (Puri Guest House 1 / Puri Guest House 2)?",
+    "",
+    `— Admin ${propertyName} (${adminWa})`,
+  ].join("\n");
   return `https://wa.me/${normalized}?text=${encodeURIComponent(text)}`;
 }

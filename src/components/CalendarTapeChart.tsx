@@ -35,6 +35,10 @@ import {
 import { CheckInModal } from "@/components/CheckInModal";
 
 interface CalendarRoom extends ModalRoomOption {
+  subtitle: string;
+  address: string;
+  capacityLabel: string;
+  imageUrl: string;
   floor: number;
   capacity: number;
   housekeepingStatus: string;
@@ -71,7 +75,6 @@ function getBarColorClass(resv: CalendarReservation): string {
   if (resv.stayStatus === "CHECKED_IN") {
     return "bg-blue-600 text-white border-blue-700 hover:bg-blue-700";
   }
-  // BOOKED: Hijau jika LUNAS, Kuning/Amber jika Belum Bayar atau Baru DP
   if (resv.paymentStatus === "LUNAS" || resv.remainingBalance <= 0) {
     return "bg-emerald-600 text-white border-emerald-700 hover:bg-emerald-700";
   }
@@ -82,7 +85,7 @@ export function CalendarTapeChart() {
   const [todayISO, setTodayISO] = useState("");
   const [startDateISO, setStartDateISO] = useState("");
   const [rooms, setRooms] = useState<CalendarRoom[]>([]);
-  const [roomTypeFilter, setRoomTypeFilter] = useState<string>("ALL");
+  const [unitFilter, setUnitFilter] = useState<string>("ALL");
   const [guests, setGuests] = useState<ModalGuestOption[]>([]);
   const [reservations, setReservations] = useState<CalendarReservation[]>([]);
   const [loading, setLoading] = useState(true);
@@ -111,17 +114,12 @@ export function CalendarTapeChart() {
 
   const windowEndISO = startDateISO ? addDaysISO(startDateISO, TOTAL_DAYS) : "";
 
-  const roomTypes = useMemo(
-    () => Array.from(new Set(rooms.map((r) => r.type))),
-    [rooms]
-  );
-
-  const visibleRooms = useMemo(
+  const visibleUnits = useMemo(
     () =>
-      roomTypeFilter === "ALL"
+      unitFilter === "ALL"
         ? rooms
-        : rooms.filter((r) => r.type === roomTypeFilter),
-    [rooms, roomTypeFilter]
+        : rooms.filter((r) => r.id === unitFilter),
+    [rooms, unitFilter]
   );
 
   const fetchAll = useCallback(async () => {
@@ -172,11 +170,12 @@ export function CalendarTapeChart() {
           rooms: CalendarRoom[];
           todayISO?: string;
         };
+        const loadedRooms = typedRooms.rooms || [];
         if (typedRooms.todayISO) {
           setTodayISO(typedRooms.todayISO);
           setStartDateISO(addDaysISO(typedRooms.todayISO, -2));
         }
-        setRooms(typedRooms.rooms || []);
+        setRooms(loadedRooms);
         setReservations(
           (
             (resvJson as { reservations: CalendarReservation[] }).reservations ||
@@ -184,6 +183,21 @@ export function CalendarTapeChart() {
           ).filter((r) => r.stayStatus !== "CANCELLED")
         );
         setGuests((guestsJson as { guests: ModalGuestOption[] }).guests || []);
+
+        // Tangkap query param ?bookUnit=<id> atau ?new=1 dari Dashboard Depan
+        if (typeof window !== "undefined") {
+          const sp = new URLSearchParams(window.location.search);
+          const bookUnit = sp.get("bookUnit");
+          const openNew = sp.get("new");
+          if (bookUnit && loadedRooms.some((r) => r.id === bookUnit)) {
+            setNewBookingDefaults({
+              roomId: bookUnit,
+              checkInDate: typedRooms.todayISO,
+            });
+          } else if (openNew === "1") {
+            setNewBookingDefaults({ checkInDate: typedRooms.todayISO });
+          }
+        }
       })
       .catch((err) => console.error(err))
       .finally(() => {
@@ -203,7 +217,7 @@ export function CalendarTapeChart() {
     return (
       <div className="space-y-4">
         <div className="h-20 animate-pulse rounded-2xl bg-slate-200" />
-        <div className="h-96 animate-pulse rounded-2xl bg-slate-200" />
+        <div className="h-72 animate-pulse rounded-2xl bg-slate-200" />
       </div>
     );
   }
@@ -216,12 +230,12 @@ export function CalendarTapeChart() {
           <div className="flex items-center gap-2">
             <CalendarDays className="h-6 w-6 text-teal-600" />
             <h1 className="text-xl font-black text-slate-900 sm:text-2xl">
-              Kalender Kamar (Tape Chart 14 Hari)
+              Kalender Ketersediaan Cabang (14 Hari)
             </h1>
           </div>
           <p className="mt-0.5 text-xs text-slate-500 sm:text-sm">
-            Anti-double booking otomatis. Klik sel kosong untuk pesan cepat, atau klik
-            balok warna untuk detail &amp; pembayaran.
+            Anti-double booking per cabang Full House. Klik sel tanggal kosong untuk
+            pesan cepat, atau klik balok reservasi untuk detail &amp; pembayaran.
           </p>
         </div>
 
@@ -254,8 +268,8 @@ export function CalendarTapeChart() {
 
           <button
             type="button"
-            onClick={() => setNewBookingDefaults({})}
-            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-black text-white shadow-sm hover:bg-teal-500 active:scale-95"
+            onClick={() => setNewBookingDefaults({ checkInDate: todayISO })}
+            className="inline-flex items-center gap-2 rounded-xl bg-teal-500 px-4 py-2.5 text-sm font-black text-white shadow-sm hover:bg-teal-600 active:scale-95"
           >
             <Plus className="h-4 w-4" />
             Buat Reservasi Baru
@@ -273,13 +287,13 @@ export function CalendarTapeChart() {
         </div>
       </div>
 
-      {/* Legend & Room Type Filter */}
+      {/* Legend & Quick Branch Filter */}
       <div className="flex flex-col justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 text-xs font-bold text-slate-700 shadow-xs lg:flex-row lg:items-center">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-slate-500">Keterangan Warna:</span>
+          <span className="text-slate-500">Status Warna:</span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-3.5 w-3.5 rounded bg-amber-400" />
-            Booked / Baru DP (Belum Lunas)
+            Booked / Baru DP
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-3.5 w-3.5 rounded bg-emerald-600" />
@@ -287,39 +301,40 @@ export function CalendarTapeChart() {
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-3.5 w-3.5 rounded bg-blue-600" />
-            Checked-In (Menginap)
+            Checked-In
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-3.5 w-3.5 rounded bg-slate-400" />
-            Checked-Out (Selesai)
+            Checked-Out
           </span>
         </div>
 
+        {/* Filter Cabang: Semua Cabang (2) | Puri Guest House 1 | Puri Guest House 2 */}
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-slate-400">Filter Tipe:</span>
+          <span className="text-slate-400">Filter Cabang:</span>
           <button
             type="button"
-            onClick={() => setRoomTypeFilter("ALL")}
-            className={`rounded-lg px-2.5 py-1 text-xs font-extrabold transition ${
-              roomTypeFilter === "ALL"
+            onClick={() => setUnitFilter("ALL")}
+            className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition ${
+              unitFilter === "ALL"
                 ? "bg-slate-900 text-white"
                 : "bg-slate-100 text-slate-700 hover:bg-slate-200"
             }`}
           >
-            Semua ({rooms.length})
+            Semua Cabang ({rooms.length})
           </button>
-          {roomTypes.map((type) => (
+          {rooms.map((unit) => (
             <button
-              key={type}
+              key={unit.id}
               type="button"
-              onClick={() => setRoomTypeFilter(type)}
-              className={`rounded-lg px-2.5 py-1 text-xs font-extrabold transition ${
-                roomTypeFilter === type
-                  ? "bg-teal-600 text-white"
+              onClick={() => setUnitFilter(unit.id)}
+              className={`rounded-lg px-3 py-1.5 text-xs font-extrabold transition ${
+                unitFilter === unit.id
+                  ? "bg-teal-500 text-white"
                   : "bg-slate-100 text-slate-700 hover:bg-slate-200"
               }`}
             >
-              {type}
+              {unit.name}
             </button>
           ))}
         </div>
@@ -332,14 +347,14 @@ export function CalendarTapeChart() {
         </div>
       )}
 
-      {/* Horizontal Tape Chart Matrix */}
+      {/* Horizontal Tape Chart Matrix (2 Spacious Rows with Thumbnails) */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
         <div className="overflow-x-auto">
-          <div className="min-w-[1060px]">
+          <div className="min-w-[1120px]">
             {/* Date Header Row */}
-            <div className="grid grid-cols-[200px_1fr] border-b-2 border-slate-200 bg-slate-50">
+            <div className="grid grid-cols-[260px_1fr] border-b-2 border-slate-200 bg-slate-50">
               <div className="sticky left-0 z-20 flex items-center border-r border-slate-200 bg-slate-100 px-4 py-3 text-xs font-black uppercase tracking-wider text-slate-700">
-                Kamar &amp; Tipe
+                Unit / Cabang Guest House
               </div>
               <div
                 className="grid"
@@ -354,12 +369,12 @@ export function CalendarTapeChart() {
                     <div
                       key={dateISO}
                       className={`border-r border-slate-200 px-1 py-2.5 text-center last:border-r-0 ${
-                        isToday ? "bg-teal-600 text-white" : "text-slate-700"
+                        isToday ? "bg-teal-500 text-white" : "text-slate-700"
                       }`}
                     >
                       <div
                         className={`text-[10px] font-bold uppercase ${
-                          isToday ? "text-teal-100" : "text-slate-400"
+                          isToday ? "text-teal-50" : "text-slate-400"
                         }`}
                       >
                         {isToday ? "HARI INI" : col.dayName}
@@ -369,7 +384,7 @@ export function CalendarTapeChart() {
                       </div>
                       <div
                         className={`text-[10px] font-semibold ${
-                          isToday ? "text-teal-100" : "text-slate-500"
+                          isToday ? "text-teal-50" : "text-slate-500"
                         }`}
                       >
                         {col.monthShort}
@@ -380,46 +395,56 @@ export function CalendarTapeChart() {
               </div>
             </div>
 
-            {/* Room Rows */}
+            {/* Unit Rows */}
             <div className="divide-y divide-slate-200">
-              {visibleRooms.map((room) => {
-                const roomBookings = reservations.filter(
+              {visibleUnits.map((unit) => {
+                const unitBookings = reservations.filter(
                   (r) =>
-                    r.roomId === room.id &&
+                    r.roomId === unit.id &&
                     r.checkInDate < windowEndISO &&
                     r.checkOutDate > startDateISO
                 );
 
                 return (
                   <div
-                    key={room.id}
-                    className="grid grid-cols-[200px_1fr] items-stretch"
+                    key={unit.id}
+                    className="grid grid-cols-[260px_1fr] items-stretch"
                   >
-                    {/* Sticky Room Label */}
-                    <div className="sticky left-0 z-10 flex flex-col justify-center border-r border-slate-200 bg-white px-4 py-3">
-                      <div className="flex items-center justify-between gap-1">
-                        <span className="text-sm font-black text-slate-900">
-                          {room.number} {room.type}
-                        </span>
+                    {/* Sticky Unit Thumbnail & Info */}
+                    <div className="sticky left-0 z-10 flex items-center gap-3 border-r border-slate-200 bg-white px-3.5 py-3">
+                      <div className="relative h-14 w-16 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={unit.imageUrl}
+                          alt={unit.name}
+                          className="h-full w-full object-cover"
+                        />
                         <span
-                          className={`h-2.5 w-2.5 rounded-full ${
-                            room.housekeepingStatus === "READY"
+                          className={`absolute right-1 bottom-1 h-2.5 w-2.5 rounded-full ring-2 ring-white ${
+                            unit.housekeepingStatus === "READY"
                               ? "bg-emerald-500"
-                              : room.housekeepingStatus === "CLEANING"
+                              : unit.housekeepingStatus === "CLEANING"
                                 ? "bg-amber-500"
                                 : "bg-red-500"
                           }`}
-                          title={`Housekeeping: ${room.housekeepingStatus}`}
+                          title={`Status Kebersihan: ${unit.housekeepingStatus}`}
                         />
                       </div>
-                      <div className="text-[11px] font-semibold text-slate-500">
-                        {formatRupiah(room.pricePerNight)}/mlm
+                      <div className="min-w-0">
+                        <div className="truncate text-sm font-black text-slate-900">
+                          {unit.name}
+                        </div>
+                        <div className="truncate text-[11px] font-semibold text-slate-500">
+                          {unit.subtitle}
+                        </div>
+                        <div className="mt-0.5 text-xs font-extrabold text-teal-700">
+                          {formatRupiah(unit.pricePerNight)}/mlm
+                        </div>
                       </div>
                     </div>
 
-                    {/* 14-Day Interactive Timeline Track */}
-                    <div className="relative min-h-[68px]">
-                      {/* Background Clickable Date Cells */}
+                    {/* 14-Day Interactive Timeline Track (taller & cleaner) */}
+                    <div className="relative min-h-[96px]">
                       <div
                         className="grid h-full"
                         style={{
@@ -434,14 +459,14 @@ export function CalendarTapeChart() {
                               type="button"
                               onClick={() =>
                                 setNewBookingDefaults({
-                                  roomId: room.id,
+                                  roomId: unit.id,
                                   checkInDate: dateISO,
                                 })
                               }
-                              className={`h-full min-h-[68px] border-r border-slate-100 transition last:border-r-0 hover:bg-teal-50/70 ${
+                              className={`h-full min-h-[96px] border-r border-slate-100 transition last:border-r-0 hover:bg-teal-50/70 ${
                                 isToday ? "bg-teal-50/40" : ""
                               }`}
-                              title={`Klik untuk buat reservasi ${room.name} mulai ${formatDateShortID(
+                              title={`Klik untuk pesan ${unit.name} mulai ${formatDateShortID(
                                 dateISO
                               )}`}
                             />
@@ -450,7 +475,7 @@ export function CalendarTapeChart() {
                       </div>
 
                       {/* Overlay Booking Bars */}
-                      {roomBookings.map((resv) => {
+                      {unitBookings.map((resv) => {
                         const rawStartOffset = calculateNights(
                           startDateISO,
                           resv.checkInDate
@@ -474,26 +499,26 @@ export function CalendarTapeChart() {
                             type="button"
                             onClick={() => setSelectedReservation(resv)}
                             style={{
-                              left: `calc(${leftPct}% + 3px)`,
-                              width: `calc(${widthPct}% - 6px)`,
+                              left: `calc(${leftPct}% + 4px)`,
+                              width: `calc(${widthPct}% - 8px)`,
                             }}
-                            className={`absolute top-2 bottom-2 z-10 flex flex-col justify-center overflow-hidden rounded-xl border px-2.5 text-left shadow-sm transition active:scale-[0.99] ${getBarColorClass(
+                            className={`absolute top-3 bottom-3 z-10 flex flex-col justify-center overflow-hidden rounded-xl border px-3 text-left shadow-sm transition active:scale-[0.99] ${getBarColorClass(
                               resv
                             )}`}
                             title={`${resv.guest.fullName} (${resv.bookingCode}) • ${formatDateShortID(
                               resv.checkInDate
                             )} - ${formatDateShortID(resv.checkOutDate)}`}
                           >
-                            <div className="truncate text-xs font-black leading-tight">
+                            <div className="truncate text-xs font-black leading-tight sm:text-sm">
                               {resv.guest.fullName}
                             </div>
-                            <div className="truncate text-[10px] font-bold opacity-90">
+                            <div className="mt-0.5 truncate text-[11px] font-bold opacity-90">
                               {resv.stayStatus === "CHECKED_IN"
-                                ? "Menginap"
+                                ? `Menginap • ${resv.nights} mlm`
                                 : resv.stayStatus === "CHECKED_OUT"
-                                  ? "Selesai"
+                                  ? `Selesai • ${resv.nights} mlm`
                                   : resv.remainingBalance <= 0
-                                    ? "LUNAS"
+                                    ? `LUNAS • ${resv.nights} mlm`
                                     : resv.paidAmount > 0
                                       ? `DP (-${formatRupiah(resv.remainingBalance)})`
                                       : "BELUM BAYAR"}
@@ -541,23 +566,33 @@ export function CalendarTapeChart() {
               </div>
 
               <div className="mt-5 space-y-4 text-sm">
-                <div className="rounded-2xl bg-slate-50 p-4">
-                  <div className="flex items-center justify-between">
-                    <span className="font-extrabold text-slate-900">
-                      {selectedReservation.room.name} ({selectedReservation.room.type})
-                    </span>
-                    <HousekeepingStatusBadge
-                      status={selectedReservation.room.housekeepingStatus}
+                <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
+                  <div className="relative h-32 w-full bg-slate-200">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={selectedReservation.room.imageUrl}
+                      alt={selectedReservation.room.name}
+                      className="h-full w-full object-cover"
                     />
                   </div>
-                  <div className="mt-2 text-xs font-semibold text-slate-600">
-                    {formatDateShortID(selectedReservation.checkInDate)} →{" "}
-                    {formatDateShortID(selectedReservation.checkOutDate)} (
-                    {selectedReservation.nights} malam)
-                  </div>
-                  <div className="mt-1 text-xs text-slate-500">
-                    WhatsApp: {selectedReservation.guest.phone} • Sumber:{" "}
-                    {selectedReservation.bookingSource}
+                  <div className="p-3.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="font-extrabold text-slate-900">
+                        {selectedReservation.room.name}
+                      </span>
+                      <HousekeepingStatusBadge
+                        status={selectedReservation.room.housekeepingStatus}
+                      />
+                    </div>
+                    <div className="mt-1.5 text-xs font-semibold text-slate-600">
+                      {formatDateShortID(selectedReservation.checkInDate)} →{" "}
+                      {formatDateShortID(selectedReservation.checkOutDate)} (
+                      {selectedReservation.nights} malam • Full House)
+                    </div>
+                    <div className="mt-1 text-xs text-slate-500">
+                      WhatsApp: {selectedReservation.guest.phone} • Sumber:{" "}
+                      {selectedReservation.bookingSource}
+                    </div>
                   </div>
                 </div>
 
@@ -630,6 +665,7 @@ export function CalendarTapeChart() {
                   bookingCode: selectedReservation.bookingCode,
                   roomName: selectedReservation.room.name,
                   roomType: selectedReservation.room.type,
+                  address: selectedReservation.room.address,
                   checkInDate: selectedReservation.checkInDate,
                   checkOutDate: selectedReservation.checkOutDate,
                   nights: selectedReservation.nights,

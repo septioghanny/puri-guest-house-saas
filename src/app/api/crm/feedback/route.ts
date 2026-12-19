@@ -3,8 +3,8 @@ import { prisma } from "@/lib/prisma";
 
 const ASPECTS = ["Kebersihan", "Pelayanan", "Kenyamanan", "Nilai Harga"];
 
-// GET: seluruh feedback tamu + statistik loyalitas per tamu (dihitung dari
-// riwayat reservasi ERP — bukti integrasi CRM <- ERP).
+// GET: Data terpadu CRM (feedback, statistik loyalitas, direktori tamu, dan riwayat reservasi)
+// Dihitung langsung dari tabel Guest, Reservation, dan Payment agar 100% sinkron dengan ERP.
 export async function GET() {
   await connection();
   try {
@@ -13,7 +13,12 @@ export async function GET() {
         include: {
           guest: { select: { id: true, fullName: true } },
           reservation: {
-            select: { id: true, bookingCode: true, checkOutDate: true },
+            select: {
+              id: true,
+              bookingCode: true,
+              checkOutDate: true,
+              room: { select: { name: true } },
+            },
           },
         },
         orderBy: { createdAt: "desc" },
@@ -21,45 +26,76 @@ export async function GET() {
       prisma.guest.findMany({
         include: {
           reservations: {
-            select: {
-              stayStatus: true,
-              totalAmount: true,
-              paidAmount: true,
-              checkOutDate: true,
+            include: {
+              room: {
+                select: {
+                  name: true,
+                  number: true,
+                  type: true,
+                  address: true,
+                },
+              },
             },
+            orderBy: { checkInDate: "desc" },
           },
         },
         orderBy: { fullName: "asc" },
       }),
       prisma.reservation.findMany({
-        include: { guest: { select: { fullName: true } } },
+        where: { stayStatus: { not: "CANCELLED" } },
+        include: {
+          guest: { select: { fullName: true } },
+          room: { select: { name: true } },
+        },
         orderBy: { checkOutDate: "desc" },
         take: 50,
       }),
     ]);
 
     const guestStats = guests.map((g) => {
-      const completed = g.reservations.filter((r) => r.stayStatus === "CHECKED_OUT");
-      const stays = completed.length;
-      const totalSpend = completed.reduce((sum, r) => sum + r.paidAmount, 0);
+      const validStays = g.reservations.filter(
+        (r) => r.stayStatus !== "CANCELLED"
+      );
+      const completed = validStays.filter(
+        (r) => r.stayStatus === "CHECKED_OUT"
+      );
+      const totalStays = validStays.length;
+      const completedStays = completed.length;
+      const totalSpend = validStays.reduce((sum, r) => sum + r.paidAmount, 0);
+      const outstandingBalance = validStays.reduce(
+        (sum, r) => sum + r.remainingBalance,
+        0
+      );
       const lastStay =
-        completed
-          .map((r) => r.checkOutDate)
+        validStays
+          .map((r) => r.checkInDate)
           .sort()
           .at(-1) ?? null;
 
-      // Tier loyalitas berbasis jumlah kunjungan selesai (CRM)
-      const tier = stays >= 5 ? "GOLD" : stays >= 3 ? "SILVER" : stays >= 1 ? "REGULER" : "BARU";
+      // Tier loyalitas berbasis jumlah total reservasi aktif/selesai untuk properti butik 2 unit
+      const tier =
+        totalStays >= 3
+          ? "GOLD"
+          : totalStays === 2
+            ? "SILVER"
+            : totalStays === 1
+              ? "REGULER"
+              : "BARU";
 
       return {
         id: g.id,
         fullName: g.fullName,
         phone: g.phone,
         email: g.email,
-        stayCount: stays,
+        notes: g.notes,
+        stayCount: totalStays,
+        completedStays,
         totalSpend,
+        outstandingBalance,
         lastStay,
         tier,
+        latestReservation: validStays[0] ?? null,
+        reservations: g.reservations,
       };
     });
 
@@ -70,6 +106,7 @@ export async function GET() {
         id: r.id,
         bookingCode: r.bookingCode,
         guestName: r.guest.fullName,
+        unitName: r.room.name,
         checkOutDate: r.checkOutDate,
         stayStatus: r.stayStatus,
       })),
@@ -77,7 +114,7 @@ export async function GET() {
   } catch (error) {
     console.error("[GET /api/crm/feedback] Error:", error);
     return NextResponse.json(
-      { error: "Gagal memuat data feedback & loyalitas tamu." },
+      { error: "Gagal memuat data CRM & loyalitas tamu." },
       { status: 500 }
     );
   }
@@ -107,7 +144,10 @@ export async function POST(request: NextRequest) {
     }
     if (!ASPECTS.includes(body.aspect)) {
       return NextResponse.json(
-        { error: "Aspek tidak valid (Kebersihan, Pelayanan, Kenyamanan, Nilai Harga)." },
+        {
+          error:
+            "Aspek tidak valid (Kebersihan, Pelayanan, Kenyamanan, Nilai Harga).",
+        },
         { status: 400 }
       );
     }
@@ -134,7 +174,12 @@ export async function POST(request: NextRequest) {
       include: {
         guest: { select: { id: true, fullName: true } },
         reservation: {
-          select: { id: true, bookingCode: true, checkOutDate: true },
+          select: {
+            id: true,
+            bookingCode: true,
+            checkOutDate: true,
+            room: { select: { name: true } },
+          },
         },
       },
     });

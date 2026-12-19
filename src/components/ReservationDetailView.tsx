@@ -70,6 +70,8 @@ interface ReservationDetailData {
     number: string;
     name: string;
     type: string;
+    address: string;
+    imageUrl: string;
     housekeepingStatus: string;
   };
   guest: {
@@ -296,6 +298,7 @@ export function ReservationDetailView({ reservationId }: { reservationId: string
     bookingCode: resv.bookingCode,
     roomName: resv.room.name,
     roomType: resv.room.type,
+    address: resv.room.address,
     checkInDate: resv.checkInDate,
     checkOutDate: resv.checkOutDate,
     nights: resv.nights,
@@ -328,7 +331,7 @@ export function ReservationDetailView({ reservationId }: { reservationId: string
             className="inline-flex items-center gap-1 text-xs font-bold text-teal-700 hover:underline"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            Kembali ke Kalender Kamar
+            Kembali ke Kalender Cabang
           </Link>
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             <h1 className="text-2xl font-black text-slate-900">
@@ -700,13 +703,25 @@ export function ReservationDetailView({ reservationId }: { reservationId: string
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
               <div className="flex items-center gap-2 text-xs font-extrabold uppercase text-slate-500">
                 <BedDouble className="h-4 w-4 text-teal-600" />
-                Kamar &amp; Status Kebersihan
+                Unit Cabang &amp; Status Kebersihan
               </div>
-              <div className="mt-2 text-base font-black text-slate-900">
-                {resv.room.name} ({resv.room.type})
-              </div>
-              <div className="mt-1.5">
-                <HousekeepingStatusBadge status={resv.room.housekeepingStatus} />
+              <div className="mt-2 flex items-center gap-3">
+                {resv.room.imageUrl && (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={resv.room.imageUrl}
+                    alt={resv.room.name}
+                    className="h-14 w-16 shrink-0 rounded-xl object-cover"
+                  />
+                )}
+                <div>
+                  <div className="text-base font-black text-slate-900">
+                    {resv.room.name}
+                  </div>
+                  <div className="mt-1">
+                    <HousekeepingStatusBadge status={resv.room.housekeepingStatus} />
+                  </div>
+                </div>
               </div>
               {resv.notes && (
                 <div className="mt-2 rounded-lg bg-slate-50 p-2 text-xs whitespace-pre-line text-slate-600">

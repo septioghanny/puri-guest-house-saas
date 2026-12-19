@@ -14,9 +14,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Puri Guest House — SaaS ERP + SCM + CRM Reservasi, Pembayaran DP & Housekeeping",
+  title: "Puri Guest House Semarang — SaaS ERP + CRM (2 Unit Full House)",
   description:
-    "Produk SaaS berbasis website yang mengintegrasikan ERP, SCM, dan CRM untuk Puri Guest House: kalender anti-double booking, pencatatan DP & pelunasan, gerbang verifikasi check-in, tagihan WhatsApp 1-klik, housekeeping, manajemen stok & supplier (SCM), serta loyalty & feedback tamu (CRM).",
+    "Platform SaaS ERP + CRM untuk Puri Guest House Semarang (Puri Guest House 1 & 2, Sukorejo, Gunungpati): kalender anti-double booking 2 cabang full house, pencatatan DP & pelunasan, gerbang check-in, WA 1-klik, dan CRM tamu.",
 };
 
 export const viewport: Viewport = {

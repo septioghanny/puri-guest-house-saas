@@ -30,6 +30,7 @@ interface PaymentListRow {
   room: {
     name: string;
     type: string;
+    address?: string;
   };
   guest: {
     fullName: string;
@@ -273,7 +274,7 @@ export function PaymentsReconciliationView() {
                 type="text"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="Cari tamu / kode / kamar..."
+                placeholder="Cari tamu / kode / cabang..."
                 className="w-full rounded-xl border border-slate-300 py-2 pr-3 pl-9 text-xs font-semibold outline-none focus:border-teal-500"
               />
             </div>
@@ -318,7 +319,7 @@ export function PaymentsReconciliationView() {
               <thead>
                 <tr className="border-b-2 border-slate-200 text-[11px] font-extrabold uppercase text-slate-500">
                   <th className="px-3 py-3">Kode &amp; Tamu</th>
-                  <th className="px-3 py-3">Kamar &amp; Jadwal</th>
+                  <th className="px-3 py-3">Unit Cabang &amp; Jadwal</th>
                   <th className="px-3 py-3 text-right">Total Tagihan</th>
                   <th className="px-3 py-3 text-right">Sudah Masuk</th>
                   <th className="px-3 py-3 text-right">Sisa Tagihan</th>
@@ -344,6 +345,7 @@ export function PaymentsReconciliationView() {
                       bookingCode: r.bookingCode,
                       roomName: r.room.name,
                       roomType: r.room.type,
+                      address: r.room.address,
                       checkInDate: r.checkInDate,
                       checkOutDate: r.checkOutDate,
                       nights: r.nights,

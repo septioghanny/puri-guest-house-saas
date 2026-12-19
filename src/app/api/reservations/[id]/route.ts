@@ -178,7 +178,7 @@ export async function PATCH(
 
       return NextResponse.json({
         reservation: updated,
-        message: `Check-Out berhasil! ${existing.room.name} otomatis ditandai KOTOR (DIRTY) di Housekeeping.`,
+        message: `Check-Out berhasil! ${existing.room.name} otomatis ditandai KOTOR (DIRTY) di halaman Unit & Kebersihan.`,
       });
     }
 
@@ -197,7 +197,7 @@ export async function PATCH(
 
       return NextResponse.json({
         reservation: updated,
-        message: "Reservasi dibatalkan dan jadwal kamar dibuka kembali.",
+        message: "Reservasi dibatalkan dan jadwal unit dibuka kembali.",
       });
     }
 

@@ -47,21 +47,62 @@ export async function GET() {
         }),
       ]);
 
-    // Kamar yang sedang terisi / dipesan untuk malam hari ini
-    const occupiedRoomIdsToday = new Set(
-      allActiveReservations
-        .filter(
-          (r) =>
-            (r.stayStatus === "BOOKED" || r.stayStatus === "CHECKED_IN") &&
-            r.checkInDate <= todayISO &&
-            r.checkOutDate > todayISO
-        )
-        .map((r) => r.roomId)
-    );
+    // Status live untuk 2 Cabang Full-House Hari Ini
+    const units = rooms.map((unit) => {
+      const checkedInStay = allActiveReservations.find(
+        (r) =>
+          r.roomId === unit.id &&
+          r.stayStatus === "CHECKED_IN" &&
+          r.checkInDate <= todayISO &&
+          r.checkOutDate >= todayISO
+      );
 
-    const availableRoomsToday = rooms.filter(
-      (room) => !occupiedRoomIdsToday.has(room.id)
-    ).length;
+      const occupyingTonight = allActiveReservations.find(
+        (r) =>
+          r.roomId === unit.id &&
+          (r.stayStatus === "BOOKED" || r.stayStatus === "CHECKED_IN") &&
+          r.checkInDate <= todayISO &&
+          r.checkOutDate > todayISO
+      );
+
+      const arrivingToday = allActiveReservations.find(
+        (r) =>
+          r.roomId === unit.id &&
+          r.stayStatus === "BOOKED" &&
+          r.checkInDate === todayISO
+      );
+
+      const nextBooking = allActiveReservations.find(
+        (r) =>
+          r.roomId === unit.id &&
+          r.stayStatus === "BOOKED" &&
+          r.checkInDate >= todayISO
+      );
+
+      const liveStatus: "CHECK_IN_HARI_INI" | "TERISI" | "TERSEDIA" =
+        arrivingToday
+          ? "CHECK_IN_HARI_INI"
+          : checkedInStay || occupyingTonight
+            ? "TERISI"
+            : "TERSEDIA";
+
+      return {
+        ...unit,
+        liveStatus,
+        availableTonight: !occupyingTonight,
+        activeGuestName:
+          arrivingToday?.guest.fullName ||
+          checkedInStay?.guest.fullName ||
+          occupyingTonight?.guest.fullName ||
+          null,
+        activeReservationId:
+          arrivingToday?.id || checkedInStay?.id || occupyingTonight?.id || null,
+        nextCheckInDate: nextBooking?.checkInDate || null,
+        nextGuestName: nextBooking?.guest.fullName || null,
+      };
+    });
+
+    const availableRoomsToday = units.filter((u) => u.availableTonight).length;
 
     const activeReceivables = allActiveReservations
       .filter((r) => r.remainingBalance > 0)
@@ -88,6 +129,7 @@ export async function GET() {
 
     return NextResponse.json({
       todayISO,
+      units,
       kpi: {
         checkInTodayCount: checkInsToday.length,
         checkInPendingCount,

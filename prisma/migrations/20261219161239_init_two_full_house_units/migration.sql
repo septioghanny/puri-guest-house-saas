@@ -3,10 +3,15 @@ CREATE TABLE "Room" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "number" TEXT NOT NULL,
     "name" TEXT NOT NULL,
-    "type" TEXT NOT NULL,
-    "floor" INTEGER NOT NULL DEFAULT 1,
+    "subtitle" TEXT NOT NULL DEFAULT 'Full House',
+    "type" TEXT NOT NULL DEFAULT 'Full House',
+    "address" TEXT NOT NULL DEFAULT '',
+    "facilities" TEXT NOT NULL DEFAULT '',
+    "capacityLabel" TEXT NOT NULL DEFAULT 'Hingga 8–10 tamu',
+    "imageUrl" TEXT NOT NULL DEFAULT '/images/puri-guest-house-1.jpg',
+    "floor" INTEGER NOT NULL DEFAULT 2,
     "pricePerNight" INTEGER NOT NULL,
-    "capacity" INTEGER NOT NULL DEFAULT 2,
+    "capacity" INTEGER NOT NULL DEFAULT 8,
     "housekeepingStatus" TEXT NOT NULL DEFAULT 'READY',
     "lastCleanedAt" DATETIME,
     "notes" TEXT,
@@ -67,6 +72,34 @@ CREATE TABLE "Payment" (
     CONSTRAINT "Payment_reservationId_fkey" FOREIGN KEY ("reservationId") REFERENCES "Reservation" ("id") ON DELETE CASCADE ON UPDATE CASCADE
 );
 
+-- CreateTable
+CREATE TABLE "GuestFeedback" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "reservationId" TEXT NOT NULL,
+    "guestId" TEXT NOT NULL,
+    "rating" INTEGER NOT NULL,
+    "aspect" TEXT NOT NULL,
+    "comment" TEXT,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    CONSTRAINT "GuestFeedback_reservationId_fkey" FOREIGN KEY ("reservationId") REFERENCES "Reservation" ("id") ON DELETE CASCADE ON UPDATE CASCADE,
+    CONSTRAINT "GuestFeedback_guestId_fkey" FOREIGN KEY ("guestId") REFERENCES "Guest" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
+-- CreateTable
+CREATE TABLE "GuestInteraction" (
+    "id" TEXT NOT NULL PRIMARY KEY,
+    "guestId" TEXT NOT NULL,
+    "type" TEXT NOT NULL,
+    "channel" TEXT NOT NULL DEFAULT 'WhatsApp',
+    "summary" TEXT NOT NULL,
+    "status" TEXT NOT NULL DEFAULT 'OPEN',
+    "followUpAt" DATETIME,
+    "resolvedAt" DATETIME,
+    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updatedAt" DATETIME NOT NULL,
+    CONSTRAINT "GuestInteraction_guestId_fkey" FOREIGN KEY ("guestId") REFERENCES "Guest" ("id") ON DELETE RESTRICT ON UPDATE CASCADE
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "Room_number_key" ON "Room"("number");
 
@@ -84,3 +117,12 @@ CREATE INDEX "Reservation_checkInDate_idx" ON "Reservation"("checkInDate");
 
 -- CreateIndex
 CREATE INDEX "Reservation_checkOutDate_idx" ON "Reservation"("checkOutDate");
+
+-- CreateIndex
+CREATE INDEX "GuestFeedback_guestId_idx" ON "GuestFeedback"("guestId");
+
+-- CreateIndex
+CREATE INDEX "GuestFeedback_reservationId_idx" ON "GuestFeedback"("reservationId");
+
+-- CreateIndex
+CREATE INDEX "GuestInteraction_guestId_idx" ON "GuestInteraction"("guestId");

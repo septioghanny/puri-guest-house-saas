@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   LogIn,
   LogOut,
-  BedDouble,
+  Home,
   Wallet,
   MessageCircle,
   ArrowRight,
@@ -15,6 +15,8 @@ import {
   Sparkles,
   Loader2,
   UserCheck,
+  MapPin,
+  Users,
 } from "lucide-react";
 import {
   formatDateFullID,
@@ -28,6 +30,25 @@ import {
   HousekeepingStatusBadge,
 } from "@/components/StatusBadges";
 import { CheckInModal, CheckInCandidate } from "@/components/CheckInModal";
+
+interface PropertyUnitSummary {
+  id: string;
+  number: string;
+  name: string;
+  subtitle: string;
+  type: string;
+  address: string;
+  capacityLabel: string;
+  imageUrl: string;
+  pricePerNight: number;
+  housekeepingStatus: string;
+  liveStatus: "CHECK_IN_HARI_INI" | "TERISI" | "TERSEDIA";
+  availableTonight: boolean;
+  activeGuestName: string | null;
+  activeReservationId: string | null;
+  nextCheckInDate: string | null;
+  nextGuestName: string | null;
+}
 
 interface ReservationItem {
   id: string;
@@ -46,6 +67,8 @@ interface ReservationItem {
     number: string;
     name: string;
     type: string;
+    address: string;
+    imageUrl: string;
     housekeepingStatus: string;
   };
   guest: {
@@ -57,6 +80,7 @@ interface ReservationItem {
 
 interface DashboardData {
   todayISO: string;
+  units: PropertyUnitSummary[];
   kpi: {
     checkInTodayCount: number;
     checkInPendingCount: number;
@@ -150,16 +174,16 @@ export function FrontDeskDashboard() {
     return (
       <div className="space-y-4">
         <div className="h-24 animate-pulse rounded-2xl bg-slate-200" />
-        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-          {[1, 2, 3, 4].map((n) => (
-            <div key={n} className="h-32 animate-pulse rounded-2xl bg-slate-200" />
-          ))}
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div className="h-72 animate-pulse rounded-2xl bg-slate-200" />
+          <div className="h-72 animate-pulse rounded-2xl bg-slate-200" />
         </div>
       </div>
     );
   }
 
-  const { kpi, checkInsToday, checkOutsToday, inHouseGuests, todayISO } = data;
+  const { kpi, units, checkInsToday, checkOutsToday, inHouseGuests, todayISO } =
+    data;
 
   return (
     <div className="space-y-6">
@@ -167,20 +191,20 @@ export function FrontDeskDashboard() {
       <div className="flex flex-col justify-between gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:flex-row sm:items-center">
         <div>
           <div className="text-xs font-extrabold uppercase tracking-wider text-teal-700">
-            Ringkasan Harian Resepsionis • {formatDateFullID(todayISO)}
+            Ringkasan Harian • {formatDateFullID(todayISO)}
           </div>
           <h1 className="mt-1 text-2xl font-black tracking-tight text-slate-900">
-            Dashboard Front Desk Puri Guest House
+            Dashboard Depan Puri Guest House
           </h1>
           <p className="mt-0.5 text-sm text-slate-500">
-            Pantau jadwal check-in, check-out, status pelunasan, dan kesiapan kamar hari ini.
+            Sewa 1 Rumah Penuh (Full House) • Sukorejo, Gunungpati, Kota Semarang
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href="/calendar"
-            className="inline-flex items-center gap-2 rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-teal-500 active:scale-95"
+            href="/calendar?new=1"
+            className="inline-flex items-center gap-2 rounded-xl bg-teal-500 px-4 py-2.5 text-sm font-extrabold text-white shadow-sm transition hover:bg-teal-600 active:scale-95"
           >
             <CalendarPlus className="h-4 w-4" />
             Buat Reservasi Baru
@@ -205,6 +229,157 @@ export function FrontDeskDashboard() {
         </div>
       )}
 
+      {/* Prominent Section: Status 2 Cabang Hari Ini (dengan Foto Asli Properti) */}
+      <section className="space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-black text-slate-900">
+              Status 2 Cabang Hari Ini
+            </h2>
+            <p className="text-xs font-medium text-slate-500">
+              Setiap reservasi mengunci seluruh unit rumah (Full House) pada tanggal
+              menginap.
+            </p>
+          </div>
+          <Link
+            href="/unit"
+            className="inline-flex items-center gap-1 text-xs font-extrabold text-teal-700 hover:underline"
+          >
+            Kelola Tarif &amp; Kebersihan Unit <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {units.map((unit) => {
+            const occupancyBadge =
+              unit.liveStatus === "TERSEDIA"
+                ? {
+                    text: "Tersedia Malam Ini",
+                    cls: "bg-emerald-600 text-white",
+                  }
+                : unit.liveStatus === "CHECK_IN_HARI_INI"
+                  ? {
+                      text: "Check-In Hari Ini",
+                      cls: "bg-amber-500 text-slate-950",
+                    }
+                  : {
+                      text: "Terisi",
+                      cls: "bg-blue-600 text-white",
+                    };
+
+            return (
+              <div
+                key={unit.id}
+                className="group overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:shadow-md"
+              >
+                {/* Property Photo with subtle gradient overlay for badges */}
+                <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-200">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={unit.imageUrl}
+                    alt={unit.name}
+                    className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.03]"
+                  />
+                  <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950/80 via-slate-950/20 to-slate-950/40" />
+
+                  {/* Top Badges */}
+                  <div className="absolute inset-x-3 top-3 flex flex-wrap items-center justify-between gap-2">
+                    <span
+                      className={`rounded-full px-3 py-1 text-xs font-black shadow-sm ${occupancyBadge.cls}`}
+                    >
+                      {occupancyBadge.text}
+                    </span>
+                    <HousekeepingStatusBadge status={unit.housekeepingStatus} />
+                  </div>
+
+                  {/* Bottom Title & Nightly Price Overlay */}
+                  <div className="absolute inset-x-4 bottom-3.5 flex items-end justify-between gap-2 text-white">
+                    <div>
+                      <span className="rounded bg-white/20 px-2 py-0.5 font-mono text-[10px] font-extrabold tracking-wider backdrop-blur-xs">
+                        {unit.number}
+                      </span>
+                      <h3 className="mt-1 text-xl font-black leading-tight drop-shadow-xs">
+                        {unit.name}
+                      </h3>
+                      <p className="text-xs font-semibold text-slate-200">
+                        {unit.subtitle}
+                      </p>
+                    </div>
+                    <div className="rounded-xl bg-slate-950/75 px-3 py-1.5 text-right backdrop-blur-xs">
+                      <div className="text-base font-black text-amber-400">
+                        {formatRupiah(unit.pricePerNight)}
+                      </div>
+                      <div className="text-[10px] font-semibold text-slate-300">
+                        per malam (full house)
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Card Body */}
+                <div className="space-y-3 p-4">
+                  <div className="flex flex-wrap items-center gap-3 text-xs font-semibold text-slate-600">
+                    <span className="inline-flex items-center gap-1">
+                      <Users className="h-3.5 w-3.5 text-teal-600" />
+                      {unit.capacityLabel}
+                    </span>
+                    <span className="inline-flex items-center gap-1 truncate">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-teal-600" />
+                      <span className="truncate">{unit.address}</span>
+                    </span>
+                  </div>
+
+                  {unit.activeGuestName ? (
+                    <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3 py-2 text-xs">
+                      <span className="font-semibold text-slate-600">
+                        Tamu hari ini:{" "}
+                        <strong className="text-slate-900">
+                          {unit.activeGuestName}
+                        </strong>
+                      </span>
+                      {unit.activeReservationId && (
+                        <Link
+                          href={`/reservations/${unit.activeReservationId}`}
+                          className="font-extrabold text-teal-700 hover:underline"
+                        >
+                          Lihat Detail
+                        </Link>
+                      )}
+                    </div>
+                  ) : unit.nextCheckInDate ? (
+                    <div className="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
+                      Kosong malam ini • Jadwal berikut:{" "}
+                      <strong>{formatDateShortID(unit.nextCheckInDate)}</strong> (
+                      {unit.nextGuestName})
+                    </div>
+                  ) : (
+                    <div className="rounded-xl bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900">
+                      Unit kosong &amp; siap menerima reservasi kapan saja.
+                    </div>
+                  )}
+
+                  <div className="flex items-center gap-2 pt-1">
+                    <Link
+                      href={`/calendar?bookUnit=${unit.id}`}
+                      className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-teal-500 px-4 py-2.5 text-xs font-black text-white shadow-xs transition hover:bg-teal-600 active:scale-95"
+                    >
+                      <CalendarPlus className="h-4 w-4" />
+                      + Pesan Unit Ini
+                    </Link>
+                    <Link
+                      href="/unit"
+                      className="rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs font-bold text-slate-700 hover:bg-slate-50"
+                    >
+                      Detail Unit
+                    </Link>
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </section>
+
       {/* 4 KPI Summary Cards */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
@@ -216,7 +391,7 @@ export function FrontDeskDashboard() {
           </div>
           <div className="mt-2 text-3xl font-black text-slate-950">
             {kpi.checkInTodayCount}{" "}
-            <span className="text-sm font-bold text-slate-500">tamu</span>
+            <span className="text-sm font-bold text-slate-500">unit</span>
           </div>
           <div className="mt-1.5 text-xs font-semibold text-emerald-700">
             {kpi.checkInPendingCount} menunggu kedatangan
@@ -232,7 +407,7 @@ export function FrontDeskDashboard() {
           </div>
           <div className="mt-2 text-3xl font-black text-slate-950">
             {kpi.checkOutTodayCount}{" "}
-            <span className="text-sm font-bold text-slate-500">kamar</span>
+            <span className="text-sm font-bold text-slate-500">unit</span>
           </div>
           <div className="mt-1.5 text-xs font-semibold text-blue-700">
             {kpi.checkOutPendingCount} belum proses check-out
@@ -241,22 +416,22 @@ export function FrontDeskDashboard() {
 
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
           <div className="flex items-center justify-between text-xs font-extrabold uppercase text-slate-500">
-            <span>Kamar Tersedia Hari Ini</span>
+            <span>Unit Tersedia Hari Ini</span>
             <div className="rounded-xl bg-teal-50 p-2 text-teal-600">
-              <BedDouble className="h-4 w-4" />
+              <Home className="h-4 w-4" />
             </div>
           </div>
           <div className="mt-2 text-3xl font-black text-teal-700">
             {kpi.availableRoomsToday}{" "}
             <span className="text-sm font-bold text-slate-400">
-              / {kpi.totalRooms} kamar
+              / {kpi.totalRooms} unit
             </span>
           </div>
           <div className="mt-1.5 flex items-center justify-between text-xs font-semibold">
-            <span className="text-slate-500">Siap dipesan malam ini</span>
+            <span className="text-slate-500">Siap disewa malam ini</span>
             {kpi.dirtyRoomsCount > 0 && (
               <Link
-                href="/housekeeping"
+                href="/unit"
                 className="inline-flex items-center gap-1 font-extrabold text-red-600 hover:underline"
               >
                 <Sparkles className="h-3.5 w-3.5" />
@@ -351,6 +526,7 @@ export function FrontDeskDashboard() {
                   bookingCode: resv.bookingCode,
                   roomName: resv.room.name,
                   roomType: resv.room.type,
+                  address: resv.room.address,
                   checkInDate: resv.checkInDate,
                   checkOutDate: resv.checkOutDate,
                   nights: resv.nights,
@@ -367,7 +543,7 @@ export function FrontDeskDashboard() {
                     <div className="space-y-1.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className="rounded-lg bg-slate-900 px-2.5 py-0.5 text-xs font-black text-white">
-                          {resv.room.name} ({resv.room.type})
+                          {resv.room.name}
                         </span>
                         <span className="font-mono text-xs font-bold text-slate-500">
                           {resv.bookingCode}
@@ -461,7 +637,7 @@ export function FrontDeskDashboard() {
                   <div className="space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-lg bg-blue-700 px-2.5 py-0.5 text-xs font-black text-white">
-                        {resv.room.name} ({resv.room.type})
+                        {resv.room.name}
                       </span>
                       <span className="font-mono text-xs font-bold text-slate-500">
                         {resv.bookingCode}
@@ -535,7 +711,7 @@ export function FrontDeskDashboard() {
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span className="rounded-lg bg-blue-600 px-2.5 py-0.5 text-xs font-black text-white">
-                        {resv.room.name} ({resv.room.type})
+                        {resv.room.name}
                       </span>
                       <span className="font-mono text-xs text-slate-500">
                         {resv.bookingCode}

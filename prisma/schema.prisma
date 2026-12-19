@@ -7,14 +7,20 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+// Unit Cabang Full-House (Puri Guest House 1 & Puri Guest House 2)
 model Room {
   id                 String        @id @default(cuid())
-  number             String        @unique
-  name               String
-  type               String // Standard | Deluxe | Family
-  floor              Int           @default(1)
+  number             String        @unique // PGH-1 | PGH-2
+  name               String        // Puri Guest House 1 | Puri Guest House 2
+  subtitle           String        @default("Full House")
+  type               String        @default("Full House")
+  address            String        @default("")
+  facilities         String        @default("")
+  capacityLabel      String        @default("Hingga 8–10 tamu")
+  imageUrl           String        @default("/images/puri-guest-house-1.jpg")
+  floor              Int           @default(2)
   pricePerNight      Int
-  capacity           Int           @default(2)
+  capacity           Int           @default(8)
   housekeepingStatus String        @default("READY") // READY | DIRTY | CLEANING
   lastCleanedAt      DateTime?
   notes              String?
@@ -38,8 +44,8 @@ model Guest {
 }
 
 model Reservation {
-  id                    String    @id @default(cuid())
-  bookingCode           String    @unique
+  id                    String          @id @default(cuid())
+  bookingCode           String          @unique
   roomId                String
   guestId               String
   checkInDate           String // Format YYYY-MM-DD (zona lokal properti)
@@ -47,19 +53,19 @@ model Reservation {
   nights                Int
   pricePerNight         Int
   totalAmount           Int
-  paidAmount            Int       @default(0)
+  paidAmount            Int             @default(0)
   remainingBalance      Int
-  paymentStatus         String    @default("BELUM_BAYAR") // BELUM_BAYAR | DP_MASUK | LUNAS
-  stayStatus            String    @default("BOOKED") // BOOKED | CHECKED_IN | CHECKED_OUT | CANCELLED
-  bookingSource         String    @default("WhatsApp") // WhatsApp | Walk-in | Telepon | OTA
+  paymentStatus         String          @default("BELUM_BAYAR") // BELUM_BAYAR | DP_MASUK | LUNAS
+  stayStatus            String          @default("BOOKED") // BOOKED | CHECKED_IN | CHECKED_OUT | CANCELLED
+  bookingSource         String          @default("WhatsApp") // WhatsApp | Walk-in | Telepon | OTA
   notes                 String?
   checkInOverrideReason String?
   checkedInAt           DateTime?
   checkedOutAt          DateTime?
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
-  room                  Room      @relation(fields: [roomId], references: [id])
-  guest                 Guest     @relation(fields: [guestId], references: [id])
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  room                  Room            @relation(fields: [roomId], references: [id])
+  guest                 Guest           @relation(fields: [guestId], references: [id])
   payments              Payment[]
   feedbacks             GuestFeedback[]
 
@@ -83,64 +89,7 @@ model Payment {
 }
 
 // ============================================================
-// MODUL SCM (Supply Chain Management) — stok, supplier, & PO
-// Menyambungkan kebutuhan operasional (housekeeping & front desk)
-// dengan pengadaan barang dari supplier mitra.
-// ============================================================
-
-model Supplier {
-  id             String          @id @default(cuid())
-  name           String
-  category       String // Amenities | Linen | F&B | Kebersihan | Maintenance
-  contactName    String?
-  phone          String?
-  email          String?
-  address        String?
-  notes          String?
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  supplyItems    SupplyItem[]
-  purchaseOrders PurchaseOrder[]
-}
-
-model SupplyItem {
-  id             String          @id @default(cuid())
-  name           String
-  sku            String          @unique
-  category       String // Amenities | Linen | F&B | Kebersihan | Maintenance
-  unit           String // pcs | pack | box | liter | literan
-  stockQty       Int             @default(0)
-  minStock       Int             @default(10)
-  unitCost       Int             @default(0)
-  supplierId     String?
-  supplier       Supplier?       @relation(fields: [supplierId], references: [id])
-  notes          String?
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
-  purchaseOrders PurchaseOrder[]
-}
-
-model PurchaseOrder {
-  id         String     @id @default(cuid())
-  code       String     @unique
-  supplierId String
-  itemId     String
-  quantity   Int
-  totalCost  Int
-  status     String     @default("DIPESAN") // DIPESAN | DITERIMA | DIBATALKAN
-  orderedAt  DateTime   @default(now())
-  receivedAt DateTime?
-  notes      String?
-  createdAt  DateTime   @default(now())
-  updatedAt  DateTime   @updatedAt
-  supplier   Supplier   @relation(fields: [supplierId], references: [id])
-  item       SupplyItem @relation(fields: [itemId], references: [id])
-}
-
-// ============================================================
 // MODUL CRM (Customer Relationship Management) — feedback & interaksi
-// Mengelola kepuasan, keluhan, dan follow-up tamu (loyalty dari riwayat
-// reservasi dihitung pada lapisan aplikasi CRM).
 // ============================================================
 
 model GuestFeedback {

@@ -8,34 +8,39 @@ import {
   LayoutDashboard,
   CalendarDays,
   WalletCards,
-  Users,
-  Sparkles,
-  Boxes,
   HeartHandshake,
+  Home,
   Blocks,
 } from "lucide-react";
 
 const NAV_LINKS = [
-  { href: "/", label: "Depan", fullLabel: "Dashboard Harian (ERP)", icon: LayoutDashboard },
-  { href: "/calendar", label: "Kalender", fullLabel: "Kalender Kamar", icon: CalendarDays },
-  { href: "/payments", label: "Bayar", fullLabel: "Pembayaran & DP (ERP)", icon: WalletCards },
-  { href: "/guests", label: "Tamu", fullLabel: "Direktori Tamu", icon: Users },
-  { href: "/housekeeping", label: "Kamar", fullLabel: "Housekeeping (ERP)", icon: Sparkles },
-  { href: "/scm", label: "Stok", fullLabel: "Supply Chain (SCM)", icon: Boxes },
-  { href: "/crm", label: "CRM", fullLabel: "CRM Tamu & Loyalty", icon: HeartHandshake },
-  { href: "/integrasi", label: "ERP", fullLabel: "Integrasi ERP-SCM-CRM", icon: Blocks },
+  { href: "/", label: "Depan", fullLabel: "Dashboard Depan", icon: LayoutDashboard },
+  { href: "/calendar", label: "Kalender", fullLabel: "Kalender Cabang", icon: CalendarDays },
+  { href: "/payments", label: "Bayar", fullLabel: "Pembayaran & DP", icon: WalletCards },
+  { href: "/crm", label: "Tamu", fullLabel: "CRM & Direktori Tamu", icon: HeartHandshake },
+  { href: "/unit", label: "Unit", fullLabel: "Unit & Kebersihan", icon: Home },
+  { href: "/integrasi", label: "ERP", fullLabel: "Ringkasan ERP + CRM", icon: Blocks },
 ];
+
+function isLinkActive(pathname: string, href: string): boolean {
+  if (href === "/") return pathname === "/";
+  if (href === "/crm") {
+    return pathname.startsWith("/crm") || pathname.startsWith("/guests");
+  }
+  if (href === "/unit") {
+    return pathname.startsWith("/unit") || pathname.startsWith("/housekeeping");
+  }
+  return pathname.startsWith(href);
+}
 
 function DesktopNavLinks() {
   const pathname = usePathname();
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
     <nav className="flex-1 space-y-1.5 px-3 py-5">
       {NAV_LINKS.map((item) => {
         const Icon = item.icon;
-        const active = isActive(item.href);
+        const active = isLinkActive(pathname, item.href);
         return (
           <Link
             key={item.href}
@@ -57,19 +62,17 @@ function DesktopNavLinks() {
 
 function MobileBottomNavLinks() {
   const pathname = usePathname();
-  const isActive = (href: string) =>
-    href === "/" ? pathname === "/" : pathname.startsWith(href);
 
   return (
-    <div className="mx-auto flex max-w-2xl gap-1 overflow-x-auto pb-0.5">
+    <div className="mx-auto grid max-w-xl grid-cols-6 gap-1">
       {NAV_LINKS.map((item) => {
         const Icon = item.icon;
-        const active = isActive(item.href);
+        const active = isLinkActive(pathname, item.href);
         return (
           <Link
             key={item.href}
             href={item.href}
-            className={`flex min-w-[68px] shrink-0 flex-col items-center justify-center rounded-xl px-1.5 py-1.5 text-[10px] font-bold transition ${
+            className={`flex flex-col items-center justify-center rounded-xl px-1 py-1.5 text-[11px] font-bold transition ${
               active
                 ? "bg-teal-50 text-teal-700"
                 : "text-slate-500 hover:text-slate-900"
@@ -109,7 +112,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               Puri Guest House
             </div>
             <div className="text-[11px] font-medium text-teal-300">
-              SaaS ERP + SCM + CRM
+              SaaS ERP + CRM
             </div>
           </div>
         </div>
@@ -120,10 +123,11 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className="border-t border-slate-800 p-4">
           <div className="rounded-xl bg-slate-800/80 p-3 text-xs text-slate-300">
-            <div className="font-bold text-teal-300">Mode Resepsionis Aktif</div>
+            <div className="font-bold text-teal-300">
+              2 Cabang Full House • Semarang
+            </div>
             <p className="mt-1 leading-relaxed text-slate-400">
-              ERP operasional, SCM stok &amp; supplier, serta CRM tamu terintegrasi
-              dalam satu platform.
+              Sukorejo, Gunungpati • WA Admin: 0878-4684-8372 • @puri.guesthouse.id
             </p>
           </div>
         </div>
@@ -147,12 +151,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               Puri Guest House
             </div>
             <div className="text-[10px] font-medium text-teal-300">
-              SaaS ERP + SCM + CRM
+              SaaS ERP + CRM
             </div>
           </div>
         </Link>
         <Link
-          href="/calendar"
+          href="/calendar?new=1"
           className="rounded-lg bg-teal-500 px-3 py-1.5 text-xs font-extrabold text-white"
         >
           + Reservasi
@@ -166,7 +170,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </main>
 
-      {/* Mobile Bottom Navigation */}
+      {/* Mobile Bottom Navigation (6 tab lega & mobile-friendly) */}
       <nav className="fixed inset-x-0 bottom-0 z-30 border-t border-slate-200 bg-white/95 px-2 py-1.5 shadow-lg backdrop-blur print:hidden lg:hidden">
         <Suspense fallback={<div className="h-12" />}>
           <MobileBottomNavLinks />

@@ -1,5 +1,5 @@
-import { GuestsDirectoryView } from "@/components/GuestsDirectoryView";
+import { CrmView } from "@/components/CrmView";
 
 export default function GuestsPage() {
-  return <GuestsDirectoryView />;
+  return <CrmView />;
 }
