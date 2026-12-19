@@ -5,6 +5,7 @@ Sistem manajemen operasional **Puri Guest House Semarang** (*Sukorejo, Gunungpat
 1. **Puri Guest House 1 (`PGH-1`)** — Rumah 2 Lantai Full House • Rp600.000/malam • Hingga 8–10 tamu *(Perum Taman Puri Sartika Blok G No. 1A, Sukorejo, Gunungpati, Semarang)*
 2. **Puri Guest House 2 (`PGH-2`)** — Rumah Minimalis Modern Full House • Rp550.000/malam • Hingga 6–8 tamu *(Cabang 2 • Area Sukorejo, Gunungpati, Semarang)*
 
+- **Live Demo Website (Cloudflare Workers):** https://puri-guest-house-saas.puri-guest-house.workers.dev
 - **WA Admin:** `0878-4684-8372`
 - **Instagram:** `@puri.guesthouse.id`
 
