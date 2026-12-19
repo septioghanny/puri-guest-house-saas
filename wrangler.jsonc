@@ -21,7 +21,7 @@
     {
       "binding": "DB",
       "database_name": "puri-guest-house-db",
-      "database_id": "REPLACE_WITH_D1_DATABASE_ID"
+      "database_id": "0bdd1b02-a180-4152-9e5c-4dc6dc90850a"
     }
   ],
   "vars": {
